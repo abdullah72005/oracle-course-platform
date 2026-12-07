@@ -12,6 +12,9 @@ GRANT SELECT, INSERT, UPDATE ON enrollments TO user2;
 GRANT SELECT ON enrollments_log TO user2;
 GRANT UPDATE ON courses TO user2;
 
+-- USER2 calls the enrollment procedure.
+GRANT EXECUTE ON enroll_student TO user2;
+
 -- USER2 inserts with the column default, which reads this sequence.
 GRANT SELECT ON enrollments_seq TO user2;
 
