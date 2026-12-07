@@ -1,0 +1,20 @@
+-- Part c: the manager alters USER2, then shows its own session identity.
+-- Runs as MANAGER_USER.
+SET ECHO ON
+SET FEEDBACK ON
+SET LINESIZE 200
+SET PAGESIZE 200
+SET TAB OFF
+WHENEVER SQLERROR EXIT FAILURE
+
+ALTER USER user2 ACCOUNT LOCK;
+ALTER USER user2 ACCOUNT UNLOCK;
+ALTER USER user2 QUOTA 10M ON users;
+
+COLUMN username FORMAT A15
+COLUMN sid FORMAT 99999
+COLUMN serial# FORMAT 999999
+
+SELECT username, sid, serial#
+  FROM v$session
+ WHERE sid = SYS_CONTEXT('USERENV', 'SID');
