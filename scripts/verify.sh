@@ -30,6 +30,25 @@ for log in "${required_logs[@]}"; do
   [[ -f "$OUTPUT_DIR/$log" ]] || fail "missing log $log"
 done
 
+# A run started from a terminal must not leave SQL*Plus waiting at the prompt.
+# The FIFO below stands in for a terminal whose input never reaches end of file.
+probe_dir=$(mktemp -d)
+mkfifo "$probe_dir/stdin.fifo"
+exec 3<>"$probe_dir/stdin.fifo"
+probe_status=0
+timeout 120 bash -c '
+  source "$1/scripts/lib.sh"
+  run_sql user1 sql/checks/privileges_user1.sql 12_stdin_check.log
+' _ "$ROOT_DIR" <&3 || probe_status=$?
+exec 3>&-
+rm -rf "$probe_dir"
+if (( probe_status == 124 )); then
+  fail "run_sql blocked while stdin stayed open"
+elif (( probe_status != 0 )); then
+  fail "the stdin probe run failed"
+fi
+echo "verify: run_sql returns while stdin stays open"
+
 # State checks live in SQL so they are not confused with the echoed scripts.
 run_sql dba   tests/assert_setup.sql      12_assertions.log
 run_sql user1 tests/constraint_checks.sql 13_constraint_checks.log

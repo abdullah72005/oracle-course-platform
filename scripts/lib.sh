@@ -75,8 +75,9 @@ run_sql() {
     echo
   } >"$log"
 
+  # Stdin is closed so SQL*Plus cannot sit at the prompt after the script ends.
   compose exec -T "$SERVICE" sqlplus -L "$(conn_string "$who")" \
-    "@$container_script" >>"$log" 2>&1 || status=$?
+    "@$container_script" < /dev/null >>"$log" 2>&1 || status=$?
 
   if (( status != 0 )); then
     echo "FAILED: $logname (sqlplus exit $status), see $log" >&2
@@ -84,12 +85,13 @@ run_sql() {
   fi
 
   # Warnings and errors from dynamic SQL and PL/SQL compilation do not always
-  # stop SQL*Plus, so the log is checked as well. The patterns are anchored
-  # because real errors start at column one.
-  if (( allow_errors == 0 )) \
-     && grep -Eq '^(ORA-[0-9]{5}:|SP2-[0-9]{4}:|PLS-[0-9]{5}:)|created with compilation errors' "$log"; then
+  # stop SQL*Plus, so the log is checked as well. ORA and SP2 errors start at
+  # column one; SHOW ERRORS prints PLS codes after the LINE/COL columns, so
+  # those are matched anywhere on the line.
+  local err_pattern='^(ORA-[0-9]{5}:|SP2-[0-9]{4}:)|PLS-[0-9]{5}:|created with compilation errors'
+  if (( allow_errors == 0 )) && grep -Eq "$err_pattern" "$log"; then
     echo "FAILED: $logname contains error lines, see $log" >&2
-    grep -En '^(ORA-[0-9]{5}:|SP2-[0-9]{4}:|PLS-[0-9]{5}:)|created with compilation errors' "$log" >&2
+    grep -En "$err_pattern" "$log" >&2
     return 1
   fi
 
