@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Shared helpers for the project pipeline.
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+COMPOSE_FILE="$ROOT_DIR/docker-compose.yml"
+OUTPUT_DIR="$ROOT_DIR/output"
+SERVICE=oracle
+SQL_MOUNT=/opt/project
+
+# Local lab credentials. They are not secrets, and they are repeated only in
+# the CREATE USER / IDENTIFIED BY statements.
+SYS_PASSWORD="${ORACLE_PASSWORD:-CourseLab2024}"
+MANAGER_PASSWORD="ManagerLab2024"
+USER1_PASSWORD="User1Lab2024"
+USER2_PASSWORD="User2Lab2024"
+
+TNS_ALIAS="//localhost:1521/FREEPDB1"
+
+compose() {
+  docker compose -f "$COMPOSE_FILE" "$@"
+}
+
+conn_string() {
+  case "$1" in
+    dba)     echo "sys/${SYS_PASSWORD}@${TNS_ALIAS} as sysdba" ;;
+    manager) echo "manager_user/${MANAGER_PASSWORD}@${TNS_ALIAS}" ;;
+    user1)   echo "user1/${USER1_PASSWORD}@${TNS_ALIAS}" ;;
+    user2)   echo "user2/${USER2_PASSWORD}@${TNS_ALIAS}" ;;
+    *)
+      echo "unknown user: $1" >&2
+      return 2
+      ;;
+  esac
+}
+
+db_ready() {
+  compose exec -T "$SERVICE" sqlplus -S -L "$(conn_string dba)" <<'SQL' >/dev/null 2>&1
+WHENEVER SQLERROR EXIT FAILURE
+SELECT 1 FROM dual;
+EXIT
+SQL
+}
+
+db_wait() {
+  local tries=0
+  until db_ready; do
+    tries=$((tries + 1))
+    if (( tries > 120 )); then
+      echo "Database did not accept connections after $((tries * 2))s" >&2
+      return 1
+    fi
+    sleep 2
+  done
+}
+
+# run_sql <user> <script> <log name> [--allow-errors]
+# The script path is relative to the repository root and is mounted at
+# /opt/project inside the container. Output is captured on the host.
+run_sql() {
+  local who=$1 script=$2 logname=$3
+  local allow_errors=0
+  if [[ ${4:-} == "--allow-errors" ]]; then
+    allow_errors=1
+  fi
+
+  local log="$OUTPUT_DIR/$logname"
+  local container_script="$SQL_MOUNT/$script"
+  local status=0
+
+  {
+    echo "Step:   $logname"
+    echo "User:   $who"
+    echo "Script: $script"
+    echo
+  } >"$log"
+
+  compose exec -T "$SERVICE" sqlplus -L "$(conn_string "$who")" \
+    "@$container_script" >>"$log" 2>&1 || status=$?
+
+  if (( status != 0 )); then
+    echo "FAILED: $logname (sqlplus exit $status), see $log" >&2
+    return 1
+  fi
+
+  # Warnings and errors from dynamic SQL and PL/SQL compilation do not always
+  # stop SQL*Plus, so the log is checked as well. The patterns are anchored
+  # because real errors start at column one.
+  if (( allow_errors == 0 )) \
+     && grep -Eq '^(ORA-[0-9]{5}:|SP2-[0-9]{4}:|PLS-[0-9]{5}:)|created with compilation errors' "$log"; then
+    echo "FAILED: $logname contains error lines, see $log" >&2
+    grep -En '^(ORA-[0-9]{5}:|SP2-[0-9]{4}:|PLS-[0-9]{5}:)|created with compilation errors' "$log" >&2
+    return 1
+  fi
+
+  echo "ok     $logname"
+}
