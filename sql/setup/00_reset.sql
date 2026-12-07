@@ -24,7 +24,13 @@ BEGIN
       DBMS_OUTPUT.PUT_LINE('Killed session ' || s.sid || ',' || s.serial#);
     EXCEPTION
       WHEN OTHERS THEN
-        DBMS_OUTPUT.PUT_LINE('Session ' || s.sid || ',' || s.serial# || ' left running: ' || SQLERRM);
+        -- A session that is busy when the kill arrives is marked for kill and
+        -- ends shortly after, so it is not really left behind.
+        IF SQLCODE = -31 THEN
+          DBMS_OUTPUT.PUT_LINE('Session ' || s.sid || ',' || s.serial# || ' marked for kill');
+        ELSE
+          DBMS_OUTPUT.PUT_LINE('Session ' || s.sid || ',' || s.serial# || ' left running: ' || SQLERRM);
+        END IF;
     END;
   END LOOP;
 
@@ -44,7 +50,7 @@ BEGIN
             -- A killed session keeps the account connected for a moment.
             IF SQLCODE = -1940 AND v_tries < 10 THEN
               v_tries := v_tries + 1;
-              DBMS_SESSION.SLEEP(1);
+              DBMS_LOCK.SLEEP(1);
             ELSE
               RAISE;
             END IF;

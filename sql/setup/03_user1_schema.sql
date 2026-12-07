@@ -84,5 +84,5 @@ COLUMN constraint_type FORMAT A4
 SELECT table_name, constraint_name, constraint_type
   FROM user_constraints
  WHERE table_name IN ('COURSES', 'STUDENTS', 'ENROLLMENTS', 'ENROLLMENTS_LOG')
-   AND constraint_type IN ('P', 'U', 'C')
+   AND constraint_type IN ('P', 'U', 'C', 'R')
  ORDER BY table_name, constraint_name;
