@@ -13,6 +13,8 @@ DECLARE
   v_max    NUMBER;
   v_second NUMBER;
   v_winners NUMBER;
+  v_all_lead    NUMBER;
+  v_active_lead NUMBER;
 
   PROCEDURE pass_if(p_ok BOOLEAN, p_label VARCHAR2) IS
   BEGIN
@@ -163,6 +165,27 @@ BEGIN
            GROUP BY c.courseid
           HAVING COUNT(e.enrollid) = v_max);
   pass_if(v_winners = 1, 'only one course leads on non-cancelled enrollments');
+
+  -- The seed rows have to make the cancelled-ignored rule visible: counting
+  -- every row must name a different course than ignoring cancelled ones.
+  SELECT courseid INTO v_all_lead
+    FROM (SELECT c.courseid, COUNT(e.enrollid) AS cnt
+            FROM user1.courses c
+            LEFT JOIN user1.enrollments e ON e.courseid = c.courseid
+           GROUP BY c.courseid
+           ORDER BY COUNT(e.enrollid) DESC, c.courseid)
+   WHERE ROWNUM = 1;
+
+  SELECT courseid INTO v_active_lead
+    FROM (SELECT c.courseid, COUNT(e.enrollid) AS cnt
+            FROM user1.courses c
+            LEFT JOIN user1.enrollments e
+              ON e.courseid = c.courseid AND e.status <> 'CANCELLED'
+           GROUP BY c.courseid
+           ORDER BY COUNT(e.enrollid) DESC, c.courseid)
+   WHERE ROWNUM = 1;
+
+  pass_if(v_all_lead <> v_active_lead, 'cancelled rows change the leading course');
 
   SELECT COUNT(*) INTO v_n
     FROM dba_users

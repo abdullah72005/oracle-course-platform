@@ -7,7 +7,8 @@ SET PAGESIZE 200
 SET TAB OFF
 WHENEVER SQLERROR EXIT FAILURE
 
--- Oracle SQL Fundamentals: five live rows and one cancelled row.
+-- Oracle SQL Fundamentals: five live rows. It stays the busiest course once
+-- cancelled rows are left out, which is what the functions must return.
 INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
 VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
         (SELECT studentid FROM user1.students WHERE phone = '0501110001'),
@@ -42,13 +43,6 @@ VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Oracle SQL Fundamenta
         SYSDATE - 10,
         (SELECT price FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
         'ACTIVE');
-
-INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
-VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
-        (SELECT studentid FROM user1.students WHERE phone = '0501110006'),
-        SYSDATE - 5,
-        (SELECT price FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
-        'CANCELLED');
 
 -- Advanced PL/SQL.
 INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
@@ -103,6 +97,38 @@ VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
         SYSDATE - 60,
         (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
         'COMPLETED');
+
+-- Four cancelled rows on the same course. Counting every row makes Data
+-- Visualisation the most enrolled course, while the functions, which ignore
+-- cancelled enrolments, still name Oracle SQL Fundamentals. The difference is
+-- what proves the rule is applied.
+INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
+        (SELECT studentid FROM user1.students WHERE phone = '0501110006'),
+        SYSDATE - 75,
+        (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
+        'CANCELLED');
+
+INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
+        (SELECT studentid FROM user1.students WHERE phone = '0501110002'),
+        SYSDATE - 50,
+        (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
+        'CANCELLED');
+
+INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
+        (SELECT studentid FROM user1.students WHERE phone = '0501110004'),
+        SYSDATE - 45,
+        (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
+        'CANCELLED');
+
+INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
+        (SELECT studentid FROM user1.students WHERE phone = '0501110005'),
+        SYSDATE - 40,
+        (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
+        'CANCELLED');
 
 COMMIT;
 
