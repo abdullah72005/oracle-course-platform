@@ -4,9 +4,13 @@ This repository is the complete submission for Project 20, the Online Course
 Platform. It creates the schema, users and privileges, runs every required
 demonstration, and keeps the output as evidence.
 
-The database runs on Oracle Database Free 23ai in Docker. The SQL stays within
-12c syntax so the scripts also run on 12c or 19c. The only newer feature is
-`DBMS_SESSION.SLEEP`, used only by the automated multi-session demos.
+The database runs from the pinned Docker image
+`gvenzl/oracle-free:23.26.3-slim-faststart`. Every log committed under
+[`results/`](results/) shows the banner of the server it ran on:
+`Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for
+Free`. The SQL stays within 12c syntax so the scripts also run on 12c or 19c.
+The only newer feature is `DBMS_SESSION.SLEEP`, used only by the automated
+multi-session demos.
 
 ## Prerequisites and quick start
 
