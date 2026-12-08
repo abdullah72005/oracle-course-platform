@@ -1,10 +1,11 @@
--- State checks for parts d, e, f, g, h and k. Runs as USER1 after the demos.
+-- State checks for parts d through k. Runs as USER1 after the demos.
 -- Expected function values are derived by hand from the seed rows plus the
 -- two rows the demos add:
 --   enrollid 17: Advanced PL/SQL, Hana Saleh, 520.00, ACTIVE
 --   enrollid 18: Web Development Basics, Nadia Fares, 350.00, COMPLETED
--- The blocking demo later only changes a row from ACTIVE to COMPLETED, so the
--- non-cancelled totals below stay the same.
+-- The blocking demo commits one ACTIVE -> COMPLETED change on the UI Design
+-- Principles row for Sara Idris; the row stays non-cancelled, so the totals
+-- below are unchanged. The deadlock demo rolls both of its changes back.
 SET SERVEROUTPUT ON
 SET ECHO ON
 SET FEEDBACK ON
@@ -19,6 +20,9 @@ DECLARE
   v_amount    NUMBER;
   v_title     VARCHAR2(100);
   v_demo      NUMBER;
+  v_student   NUMBER;
+  v_status    VARCHAR2(10);
+  v_max       NUMBER;
 
   PROCEDURE pass_if(p_ok BOOLEAN, p_label VARCHAR2) IS
   BEGIN
@@ -78,14 +82,52 @@ BEGIN
   expect_amount(avg_enrollment_amount(' DESIGN '), 360, 'average Design');
   expect_amount(avg_enrollment_amount('Marketing'), 0, 'unknown category average');
 
-  -- Amina: 450.00 + 520.00 + 380.00.
-  expect_amount(total_paid_by_student(1), 1350, 'Amina total');
+  -- Amina: 450.00 + 520.00 + 380.00; looked up by phone, like the demo does.
+  SELECT studentid INTO v_student FROM students WHERE phone = '0501110001';
+  expect_amount(total_paid_by_student(v_student), 1350, 'Amina total');
   -- Nadia: 380.00 completed plus the 350.00 trigger-demo row.
-  expect_amount(total_paid_by_student(6), 730, 'Nadia total');
-  expect_amount(total_paid_by_student(8), 0, 'student without enrolments total');
+  SELECT studentid INTO v_student FROM students WHERE phone = '0501110006';
+  expect_amount(total_paid_by_student(v_student), 730, 'Nadia total');
+  SELECT studentid INTO v_student FROM students WHERE phone = '0501110008';
+  expect_amount(total_paid_by_student(v_student), 0, 'student without enrolments total');
 
   v_title := most_enrolled_course;
   pass_if(v_title = 'Oracle SQL Fundamentals', 'most enrolled course is Oracle SQL Fundamentals');
+
+  -- Tie-break: two extra completed rows raise Advanced PL/SQL to the same
+  -- non-cancelled count as Oracle SQL Fundamentals. With two courses level at
+  -- the top the function must pick the smaller course id. Everything here is
+  -- rolled back before the rest of the checks.
+  INSERT INTO enrollments (courseid, studentid, enrolldate, amount, status)
+  SELECT c.courseid, s.studentid, SYSDATE, c.price, 'COMPLETED'
+    FROM courses c, students s
+   WHERE c.title = 'Advanced PL/SQL'
+     AND s.phone IN ('0501110007', '0501110008');
+
+  SELECT COUNT(*) INTO v_n
+    FROM enrollments e
+    JOIN courses c ON c.courseid = e.courseid
+   WHERE c.title = 'Advanced PL/SQL' AND e.status <> 'CANCELLED';
+  SELECT COUNT(*) INTO v_value
+    FROM enrollments e
+    JOIN courses c ON c.courseid = e.courseid
+   WHERE c.title = 'Oracle SQL Fundamentals' AND e.status <> 'CANCELLED';
+  SELECT MAX(cnt) INTO v_max
+    FROM (SELECT COUNT(*) AS cnt
+            FROM enrollments
+           WHERE status <> 'CANCELLED'
+           GROUP BY courseid);
+  pass_if(v_n = v_value AND v_n = v_max,
+          'the test rows put two courses level at the top');
+
+  v_title := most_enrolled_course;
+  pass_if(v_title = 'Oracle SQL Fundamentals', 'a tie goes to the smaller course id');
+
+  ROLLBACK;
+
+  v_title := most_enrolled_course;
+  pass_if(v_title = 'Oracle SQL Fundamentals',
+          'the rolled-back tie leaves the winner unchanged');
 
   -- Both views agree with a direct aggregate over the base tables.
   FOR r IN (SELECT * FROM v_enrollments_summary) LOOP
@@ -135,6 +177,36 @@ BEGIN
   SELECT COUNT(*) INTO v_n
     FROM user_tab_privs_made
    WHERE table_name = 'ENROLLMENTS_LOG' AND grantee = 'USER2';
-  pass_if(v_n = 1, 'user2 holds only the select grant on the log table');
+  pass_if(v_n = 1, 'user2 holds exactly one privilege on the log table');
+
+  SELECT COUNT(*) INTO v_n
+    FROM user_tab_privs_made
+   WHERE table_name = 'ENROLLMENTS_LOG' AND grantee = 'USER2'
+     AND privilege = 'SELECT';
+  pass_if(v_n = 1, 'that privilege is select');
+
+  -- Part (i): session A committed its ACTIVE -> COMPLETED change on the
+  -- UI Design Principles row for Sara Idris.
+  SELECT e.status INTO v_status
+    FROM enrollments e
+    JOIN courses c ON c.courseid = e.courseid
+    JOIN students s ON s.studentid = e.studentid
+   WHERE c.title = 'UI Design Principles'
+     AND s.phone = '0501110005';
+  pass_if(v_status = 'COMPLETED', 'the blocking demo left its row completed');
+
+  -- Part (j): both deadlock updates were rolled back.
+  SELECT e.status INTO v_status
+    FROM enrollments e
+    JOIN courses c ON c.courseid = e.courseid
+    JOIN students s ON s.studentid = e.studentid
+   WHERE c.title = 'Python for Data Analysis'
+     AND s.phone = '0501110004';
+  pass_if(v_status = 'ACTIVE', 'the deadlock left its enrollment unchanged');
+
+  SELECT price INTO v_amount
+    FROM courses
+   WHERE title = 'Python for Data Analysis';
+  expect_amount(v_amount, 400, 'the deadlock left the course price unchanged');
 END;
 /

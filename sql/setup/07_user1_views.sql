@@ -19,7 +19,6 @@ SELECT e.enrollid,
   FROM enrollments e
   JOIN students s ON s.studentid = e.studentid
   JOIN courses c ON c.courseid = e.courseid;
-/
 
 CREATE OR REPLACE VIEW v_enrollments_summary AS
 SELECT c.category,
@@ -29,7 +28,7 @@ SELECT c.category,
   FROM courses c
   LEFT JOIN enrollments e ON e.courseid = c.courseid
  GROUP BY c.category;
-/
+
 -- Courses drive the join, so a category with no enrollments still reports
 -- zero. Cancelled amounts are counted separately because they are not revenue.
 

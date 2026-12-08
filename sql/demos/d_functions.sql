@@ -35,17 +35,22 @@ SELECT 'Unknown category',
 COLUMN student_label FORMAT A22
 COLUMN total_paid FORMAT 999990.00
 
-SELECT 'Amina Haddad' AS student_label,
-       total_paid_by_student(1) AS total_paid
-  FROM dual
-UNION ALL
-SELECT 'Nadia Fares',
-       total_paid_by_student(6)
-  FROM dual
-UNION ALL
-SELECT 'Tariq Aziz (no rows)',
-       total_paid_by_student(8)
-  FROM dual;
+-- The name and the id come from the same row, so a label can never drift
+-- away from the student it reports.
+SELECT s.name AS student_label,
+       total_paid_by_student(s.studentid) AS total_paid
+  FROM students s
+ WHERE s.phone = '0501110001';
+
+SELECT s.name AS student_label,
+       total_paid_by_student(s.studentid) AS total_paid
+  FROM students s
+ WHERE s.phone = '0501110006';
+
+SELECT s.name || ' (no rows)' AS student_label,
+       total_paid_by_student(s.studentid) AS total_paid
+  FROM students s
+ WHERE s.phone = '0501110008';
 
 COLUMN most_enrolled FORMAT A30
 
