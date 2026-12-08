@@ -4,6 +4,10 @@ This repository is the complete submission for Project 20, the Online Course
 Platform. It creates the schema, users and privileges, runs every required
 demonstration, and keeps the output as evidence.
 
+A written handbook covering the design decisions, the full schema, every part
+(a)–(k) with its captured output, and the operating instructions is at
+[`report/Online-Course-Platform-Handbook.pdf`](report/Online-Course-Platform-Handbook.pdf).
+
 The database runs from the pinned Docker image
 `gvenzl/oracle-free:23.26.3-slim-faststart`. Every log committed under
 [`results/`](results/) shows the banner of the server it ran on:
