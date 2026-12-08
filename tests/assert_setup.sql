@@ -196,5 +196,12 @@ BEGIN
     FROM dba_ts_quotas
    WHERE username = 'USER2' AND tablespace_name = 'USERS' AND max_bytes = 10485760;
   pass_if(v_n = 1, 'user2 has a 10M quota on users');
+
+  -- The blocking and deadlock demos start background sessions. Both must be
+  -- gone by the time the run finishes.
+  SELECT COUNT(*) INTO v_n
+    FROM v$session
+   WHERE username IN ('USER1', 'USER2');
+  pass_if(v_n = 0, 'the demos left no user1 or user2 session behind');
 END;
 /

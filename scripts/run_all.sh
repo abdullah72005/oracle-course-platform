@@ -4,6 +4,8 @@ set -euo pipefail
 
 source "$(dirname "$0")/lib.sh"
 
+trap stop_sql_sessions EXIT
+
 mkdir -p "$OUTPUT_DIR"
 rm -f "$OUTPUT_DIR"/*.log
 
@@ -35,6 +37,28 @@ run_sql user1   sql/demos/g_occupancy_query.sql     19_occupancy.log
 run_sql user1   sql/demos/h_views.sql               20_views.log
 run_sql user2   sql/demos/k_trigger.sql             21_trigger.log
 run_sql user1   sql/demos/k_trigger_check.sql       22_trigger_check.log
+
+# Parts i and j need two sessions at once, so they are started in the
+# background and coordinated from here.
+echo
+echo "Running the blocking demonstration (part i) ..."
+start_sql user1 sql/demos/i_blocking_session_a.sql 23_blocking_session_a.log
+sleep 2
+start_sql user2 sql/demos/i_blocking_session_b.sql 24_blocking_session_b.log
+sleep 1
+run_sql manager sql/demos/i_blocking_monitor.sql   25_blocking_monitor.log
+a_pid=${SQL_PIDS[0]}
+b_pid=${SQL_PIDS[1]}
+wait "$a_pid"
+wait "$b_pid"
+
+echo
+echo "Running the deadlock demonstration (part j) ..."
+start_sql user1 sql/demos/j_deadlock_user1.sql 26_deadlock_user1.log
+sleep 2
+start_sql user2 sql/demos/j_deadlock_user2.sql 27_deadlock_user2.log
+wait "${SQL_PIDS[2]}"
+wait "${SQL_PIDS[3]}"
 
 echo
 echo "Setup finished. Logs are in output/."

@@ -97,3 +97,39 @@ run_sql() {
 
   echo "ok     $logname"
 }
+
+# start_sql <user> <script> <log name>
+# Same contract as run_sql, but the session runs in the background so two
+# sessions can hold locks at the same time. Pids are kept so run_all.sh can
+# tear the sessions down when the run fails.
+SQL_PIDS=()
+
+start_sql() {
+  local who=$1 script=$2 logname=$3
+  local log="$OUTPUT_DIR/$logname"
+  local container_script="$SQL_MOUNT/$script"
+  local pid
+
+  {
+    echo "Step:   $logname"
+    echo "User:   $who"
+    echo "Script: $script"
+    echo
+  } >"$log"
+
+  compose exec -T "$SERVICE" sqlplus -L "$(conn_string "$who")" \
+    "@$container_script" < /dev/null >>"$log" 2>&1 &
+  pid=$!
+
+  SQL_PIDS+=("$pid")
+  echo "start  $logname (pid $pid)"
+}
+
+# Kills any demo session that is still running, for example after a failed
+# wait. The next run's reset step also terminates leftover sessions.
+stop_sql_sessions() {
+  local pid
+  for pid in "${SQL_PIDS[@]}"; do
+    kill "$pid" 2>/dev/null || true
+  done
+}
