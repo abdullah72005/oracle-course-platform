@@ -1,0 +1,171 @@
+Step:   04_user1_schema.log
+User:   user1
+Script: sql/setup/03_user1_schema.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:15 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> -- Uses the admin option received from the manager.
+SQL> GRANT CREATE SESSION TO user2;
+
+Grant succeeded.
+
+SQL> 
+SQL> CREATE SEQUENCE courses_seq START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE students_seq START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE enrollments_seq START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE enrollments_log_seq START WITH 1 INCREMENT BY 1 NOCACHE NOCYCLE;
+
+Sequence created.
+
+SQL> 
+SQL> CREATE TABLE courses (
+  2    courseid  NUMBER        DEFAULT courses_seq.NEXTVAL
+  3                            CONSTRAINT courses_pk PRIMARY KEY,
+  4    title     VARCHAR2(100) CONSTRAINT courses_title_nn NOT NULL
+  5                            CONSTRAINT courses_title_uk UNIQUE,
+  6    category  VARCHAR2(50)  CONSTRAINT courses_category_nn NOT NULL,
+  7    price     NUMBER(10,2)  CONSTRAINT courses_price_nn NOT NULL
+  8                            CONSTRAINT courses_price_ck CHECK (price > 0),
+  9    capacity  NUMBER(5)     CONSTRAINT courses_capacity_nn NOT NULL
+ 10                            CONSTRAINT courses_capacity_ck CHECK (capacity > 0)
+ 11  );
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE students (
+  2    studentid  NUMBER        DEFAULT students_seq.NEXTVAL
+  3                             CONSTRAINT students_pk PRIMARY KEY,
+  4    name       VARCHAR2(100) CONSTRAINT students_name_nn NOT NULL,
+  5    phone      VARCHAR2(20)  CONSTRAINT students_phone_nn NOT NULL
+  6                             CONSTRAINT students_phone_uk UNIQUE
+  7  );
+
+Table created.
+
+SQL> 
+SQL> CREATE TABLE enrollments (
+  2    enrollid   NUMBER        DEFAULT enrollments_seq.NEXTVAL
+  3                             CONSTRAINT enrollments_pk PRIMARY KEY,
+  4    courseid   NUMBER        CONSTRAINT enrollments_course_nn NOT NULL
+  5                             CONSTRAINT enrollments_course_fk REFERENCES courses (courseid),
+  6    studentid  NUMBER        CONSTRAINT enrollments_student_nn NOT NULL
+  7                             CONSTRAINT enrollments_student_fk REFERENCES students (studentid),
+  8    enrolldate DATE          DEFAULT SYSDATE
+  9                             CONSTRAINT enrollments_date_nn NOT NULL,
+ 10    amount     NUMBER(10,2)  CONSTRAINT enrollments_amount_nn NOT NULL
+ 11                             CONSTRAINT enrollments_amount_ck CHECK (amount > 0),
+ 12    status     VARCHAR2(10)  DEFAULT 'ACTIVE'
+ 13                             CONSTRAINT enrollments_status_nn NOT NULL
+ 14                             CONSTRAINT enrollments_status_ck
+ 15                               CHECK (status IN ('ACTIVE', 'COMPLETED', 'CANCELLED'))
+ 16  );
+
+Table created.
+
+SQL> 
+SQL> -- Audit rows are kept even when an enrollment is removed, so there is no
+SQL> -- foreign key to enrollments here.
+SQL> CREATE TABLE enrollments_log (
+  2    logid      NUMBER       DEFAULT enrollments_log_seq.NEXTVAL
+  3                            CONSTRAINT enrollments_log_pk PRIMARY KEY,
+  4    enrollid   NUMBER       CONSTRAINT enrollments_log_enroll_nn NOT NULL,
+  5    actiontype VARCHAR2(10) CONSTRAINT enrollments_log_action_nn NOT NULL
+  6                            CONSTRAINT enrollments_log_action_ck
+  7                              CHECK (actiontype IN ('INSERT', 'UPDATE')),
+  8    actiontime TIMESTAMP    DEFAULT SYSTIMESTAMP
+  9                            CONSTRAINT enrollments_log_time_nn NOT NULL
+ 10  );
+
+Table created.
+
+SQL> 
+SQL> -- A student may hold one ACTIVE enrollment per course. Completed and cancelled
+SQL> -- rows are outside the index and do not count.
+SQL> CREATE UNIQUE INDEX enrollments_active_uk ON enrollments (
+  2    CASE WHEN status = 'ACTIVE' THEN courseid END,
+  3    CASE WHEN status = 'ACTIVE' THEN studentid END
+  4  );
+
+Index created.
+
+SQL> 
+SQL> -- Foreign-key indexes are standard practice: without them, a change to a
+SQL> -- parent key takes a table-wide lock on the child table.
+SQL> CREATE INDEX enrollments_course_ix ON enrollments (courseid);
+
+Index created.
+
+SQL> CREATE INDEX enrollments_student_ix ON enrollments (studentid);
+
+Index created.
+
+SQL> 
+SQL> COLUMN table_name FORMAT A18
+SQL> COLUMN constraint_name FORMAT A32
+SQL> COLUMN constraint_type FORMAT A4
+SQL> 
+SQL> SELECT table_name, constraint_name, constraint_type
+  2    FROM user_constraints
+  3   WHERE table_name IN ('COURSES', 'STUDENTS', 'ENROLLMENTS', 'ENROLLMENTS_LOG')
+  4     AND constraint_type IN ('P', 'U', 'C', 'R')
+  5   ORDER BY table_name, constraint_name;
+
+TABLE_NAME         CONSTRAINT_NAME                  CONS
+------------------ -------------------------------- ----
+COURSES            COURSES_CAPACITY_CK              C
+COURSES            COURSES_CAPACITY_NN              C
+COURSES            COURSES_CATEGORY_NN              C
+COURSES            COURSES_PK                       P
+COURSES            COURSES_PRICE_CK                 C
+COURSES            COURSES_PRICE_NN                 C
+COURSES            COURSES_TITLE_NN                 C
+COURSES            COURSES_TITLE_UK                 U
+ENROLLMENTS        ENROLLMENTS_AMOUNT_CK            C
+ENROLLMENTS        ENROLLMENTS_AMOUNT_NN            C
+ENROLLMENTS        ENROLLMENTS_COURSE_FK            R
+ENROLLMENTS        ENROLLMENTS_COURSE_NN            C
+ENROLLMENTS        ENROLLMENTS_DATE_NN              C
+ENROLLMENTS        ENROLLMENTS_PK                   P
+ENROLLMENTS        ENROLLMENTS_STATUS_CK            C
+ENROLLMENTS        ENROLLMENTS_STATUS_NN            C
+ENROLLMENTS        ENROLLMENTS_STUDENT_FK           R
+ENROLLMENTS        ENROLLMENTS_STUDENT_NN           C
+ENROLLMENTS_LOG    ENROLLMENTS_LOG_ACTION_CK        C
+ENROLLMENTS_LOG    ENROLLMENTS_LOG_ACTION_NN        C
+ENROLLMENTS_LOG    ENROLLMENTS_LOG_ENROLL_NN        C
+ENROLLMENTS_LOG    ENROLLMENTS_LOG_PK               P
+ENROLLMENTS_LOG    ENROLLMENTS_LOG_TIME_NN          C
+STUDENTS           STUDENTS_NAME_NN                 C
+STUDENTS           STUDENTS_PHONE_NN                C
+STUDENTS           STUDENTS_PHONE_UK                U
+STUDENTS           STUDENTS_PK                      P
+
+27 rows selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

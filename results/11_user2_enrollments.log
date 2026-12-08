@@ -1,0 +1,259 @@
+Step:   11_user2_enrollments.log
+User:   user2
+Script: sql/setup/10_user2_enrollments.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:20 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> -- Oracle SQL Fundamentals: five live rows. It stays the busiest course once
+SQL> -- cancelled rows are left out, which is what the functions must return.
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110001'),
+  4          SYSDATE - 90,
+  5          (SELECT price FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
+  6          'COMPLETED');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110002'),
+  4          SYSDATE - 40,
+  5          (SELECT price FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
+  6          'ACTIVE');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110003'),
+  4          SYSDATE - 35,
+  5          (SELECT price FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
+  6          'ACTIVE');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110004'),
+  4          SYSDATE - 20,
+  5          (SELECT price FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
+  6          'ACTIVE');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110005'),
+  4          SYSDATE - 10,
+  5          (SELECT price FROM user1.courses WHERE title = 'Oracle SQL Fundamentals'),
+  6          'ACTIVE');
+
+1 row created.
+
+SQL> 
+SQL> -- Advanced PL/SQL.
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Advanced PL/SQL'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110001'),
+  4          SYSDATE - 30,
+  5          (SELECT price FROM user1.courses WHERE title = 'Advanced PL/SQL'),
+  6          'ACTIVE');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Advanced PL/SQL'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110002'),
+  4          SYSDATE - 120,
+  5          (SELECT price FROM user1.courses WHERE title = 'Advanced PL/SQL'),
+  6          'COMPLETED');
+
+1 row created.
+
+SQL> 
+SQL> -- Python for Data Analysis.
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Python for Data Analysis'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110004'),
+  4          SYSDATE - 15,
+  5          (SELECT price FROM user1.courses WHERE title = 'Python for Data Analysis'),
+  6          'ACTIVE');
+
+1 row created.
+
+SQL> 
+SQL> -- UI Design Principles.
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'UI Design Principles'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110005'),
+  4          SYSDATE - 8,
+  5          (SELECT price FROM user1.courses WHERE title = 'UI Design Principles'),
+  6          'ACTIVE');
+
+1 row created.
+
+SQL> 
+SQL> -- Data Visualisation is full: two ACTIVE rows for a capacity of two. The
+SQL> -- completed row shows that capacity only counts active enrolments.
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110003'),
+  4          SYSDATE - 25,
+  5          (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
+  6          'ACTIVE');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110001'),
+  4          SYSDATE - 22,
+  5          (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
+  6          'ACTIVE');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110006'),
+  4          SYSDATE - 60,
+  5          (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
+  6          'COMPLETED');
+
+1 row created.
+
+SQL> 
+SQL> -- Four cancelled rows on the same course. Counting every row makes Data
+SQL> -- Visualisation the most enrolled course, while the functions, which ignore
+SQL> -- cancelled enrolments, still name Oracle SQL Fundamentals. The difference is
+SQL> -- what proves the rule is applied.
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110006'),
+  4          SYSDATE - 75,
+  5          (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
+  6          'CANCELLED');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110002'),
+  4          SYSDATE - 50,
+  5          (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
+  6          'CANCELLED');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110004'),
+  4          SYSDATE - 45,
+  5          (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
+  6          'CANCELLED');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Data Visualisation'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110005'),
+  4          SYSDATE - 40,
+  5          (SELECT price FROM user1.courses WHERE title = 'Data Visualisation'),
+  6          'CANCELLED');
+
+1 row created.
+
+SQL> 
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> -- Use the grant option so the DBA can see an onward grant in USER_TAB_PRIVS_MADE.
+SQL> GRANT SELECT ON user1.courses TO manager_user;
+
+Grant succeeded.
+
+SQL> 
+SQL> COLUMN enrollid FORMAT 9990
+SQL> COLUMN student FORMAT A15
+SQL> COLUMN course FORMAT A28
+SQL> COLUMN category FORMAT A12
+SQL> COLUMN enrolldate FORMAT A11
+SQL> COLUMN amount FORMAT 99990.00
+SQL> COLUMN status FORMAT A10
+SQL> 
+SQL> SELECT e.enrollid, s.name AS student, c.title AS course, c.category,
+  2         e.enrolldate, e.amount, e.status
+  3    FROM user1.enrollments e
+  4    JOIN user1.students s ON s.studentid = e.studentid
+  5    JOIN user1.courses c ON c.courseid = e.courseid
+  6   ORDER BY e.enrollid;
+
+ENROLLID STUDENT         COURSE                       CATEGORY     ENROLLDATE     AMOUNT STATUS
+-------- --------------- ---------------------------- ------------ ----------- --------- ----------
+       1 Amina Haddad    Oracle SQL Fundamentals      Databases    09-SEP-26      450.00 COMPLETED
+       2 Omar Nasser     Oracle SQL Fundamentals      Databases    29-OCT-26      450.00 ACTIVE
+       3 Layla Mansour   Oracle SQL Fundamentals      Databases    03-NOV-26      450.00 ACTIVE
+       4 Yousef Karim    Oracle SQL Fundamentals      Databases    18-NOV-26      450.00 ACTIVE
+       5 Sara Idris      Oracle SQL Fundamentals      Databases    28-NOV-26      450.00 ACTIVE
+       6 Amina Haddad    Advanced PL/SQL              Databases    08-NOV-26      520.00 ACTIVE
+       7 Omar Nasser     Advanced PL/SQL              Databases    10-AUG-26      520.00 COMPLETED
+       8 Yousef Karim    Python for Data Analysis     Programming  23-NOV-26      400.00 ACTIVE
+       9 Sara Idris      UI Design Principles         Design       30-NOV-26      300.00 ACTIVE
+      10 Layla Mansour   Data Visualisation           Design       13-NOV-26      380.00 ACTIVE
+      11 Amina Haddad    Data Visualisation           Design       16-NOV-26      380.00 ACTIVE
+      12 Nadia Fares     Data Visualisation           Design       09-OCT-26      380.00 COMPLETED
+      13 Nadia Fares     Data Visualisation           Design       24-SEP-26      380.00 CANCELLED
+      14 Omar Nasser     Data Visualisation           Design       19-OCT-26      380.00 CANCELLED
+      15 Yousef Karim    Data Visualisation           Design       24-OCT-26      380.00 CANCELLED
+      16 Sara Idris      Data Visualisation           Design       29-OCT-26      380.00 CANCELLED
+
+16 rows selected.
+
+SQL> 
+SQL> COLUMN grantee FORMAT A16
+SQL> COLUMN table_name FORMAT A20
+SQL> COLUMN privilege FORMAT A20
+SQL> COLUMN grantable FORMAT A10
+SQL> 
+SQL> -- ALL_TAB_PRIVS_MADE includes grants USER2 made on another schema's tables.
+SQL> SELECT grantee, table_name, privilege, grantable
+  2    FROM all_tab_privs_made
+  3   ORDER BY table_name, grantee;
+
+GRANTEE          TABLE_NAME           PRIVILEGE            GRANTABLE
+---------------- -------------------- -------------------- ----------
+MANAGER_USER     COURSES              SELECT               NO
+PUBLIC           USER2                INHERIT PRIVILEGES   NO
+
+2 rows selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

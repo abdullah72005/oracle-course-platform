@@ -1,0 +1,66 @@
+Step:   21_trigger.log
+User:   user2
+Script: sql/demos/k_trigger.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:28 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:25 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> -- Web Development Basics starts empty of enrollments, so this row does not
+SQL> -- touch the full course or the ranking used by the functions.
+SQL> INSERT INTO user1.enrollments (courseid, studentid, enrolldate, amount, status)
+  2  VALUES ((SELECT courseid FROM user1.courses WHERE title = 'Web Development Basics'),
+  3          (SELECT studentid FROM user1.students WHERE phone = '0501110006'),
+  4          SYSDATE,
+  5          (SELECT price FROM user1.courses WHERE title = 'Web Development Basics'),
+  6          'ACTIVE');
+
+1 row created.
+
+SQL> 
+SQL> UPDATE user1.enrollments
+  2     SET status = 'COMPLETED'
+  3   WHERE courseid = (SELECT courseid FROM user1.courses WHERE title = 'Web Development Basics')
+  4     AND studentid = (SELECT studentid FROM user1.students WHERE phone = '0501110006');
+
+1 row updated.
+
+SQL> 
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> COLUMN student FORMAT A16
+SQL> COLUMN course FORMAT A28
+SQL> COLUMN status FORMAT A10
+SQL> COLUMN amount FORMAT 99990.00
+SQL> 
+SQL> SELECT s.name AS student, c.title AS course, e.status, e.amount, e.enrolldate
+  2    FROM user1.enrollments e
+  3    JOIN user1.students s ON s.studentid = e.studentid
+  4    JOIN user1.courses c ON c.courseid = e.courseid
+  5   WHERE c.title = 'Web Development Basics';
+
+STUDENT          COURSE                       STATUS        AMOUNT ENROLLDATE
+---------------- ---------------------------- ---------- --------- ------------------
+Nadia Fares      Web Development Basics       COMPLETED     350.00 08-DEC-26
+
+1 row selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

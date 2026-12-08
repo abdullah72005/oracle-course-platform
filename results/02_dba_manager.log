@@ -1,0 +1,79 @@
+Step:   02_dba_manager.log
+User:   dba
+Script: sql/setup/01_dba_manager.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:13 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> CREATE ROLE manager_role;
+
+Role created.
+
+SQL> 
+SQL> GRANT CREATE SESSION, CREATE USER, ALTER USER, GRANT ANY PRIVILEGE TO manager_role;
+
+Grant succeeded.
+
+SQL> 
+SQL> -- The manager reads V$SESSION for the part (c) identity query and later for
+SQL> -- the blocking monitor.
+SQL> GRANT SELECT ON sys.v_$session TO manager_role;
+
+Grant succeeded.
+
+SQL> 
+SQL> CREATE USER manager_user
+  2    IDENTIFIED BY "ManagerLab2024"
+  3    DEFAULT TABLESPACE users;
+
+User created.
+
+SQL> 
+SQL> GRANT manager_role TO manager_user;
+
+Grant succeeded.
+
+SQL> 
+SQL> COLUMN grantee FORMAT A16
+SQL> COLUMN granted_role FORMAT A16
+SQL> COLUMN admin_option FORMAT A12
+SQL> COLUMN role FORMAT A16
+SQL> COLUMN authentication_type FORMAT A18
+SQL> 
+SQL> SELECT grantee, granted_role, admin_option
+  2    FROM dba_role_privs
+  3   WHERE grantee = 'MANAGER_USER';
+
+GRANTEE          GRANTED_ROLE     ADMIN_OPTION
+---------------- ---------------- ------------
+MANAGER_USER     MANAGER_ROLE     NO
+
+1 row selected.
+
+SQL> 
+SQL> SELECT role, authentication_type
+  2    FROM dba_roles
+  3   WHERE role = 'MANAGER_ROLE';
+
+ROLE             AUTHENTICATION_TYP
+---------------- ------------------
+MANAGER_ROLE     NONE
+
+1 row selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

@@ -1,0 +1,134 @@
+Step:   26_deadlock_user1.log
+User:   user1
+Script: sql/demos/j_deadlock_user1.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:45 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:30 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR CONTINUE
+SQL> 
+SQL> COLUMN session_user FORMAT A14
+SQL> COLUMN sid FORMAT 99999
+SQL> 
+SQL> SELECT SYS_CONTEXT('USERENV', 'SESSION_USER') AS session_user,
+  2         SYS_CONTEXT('USERENV', 'SID') AS sid
+  3    FROM dual;
+
+SESSION_USER
+--------------
+SID
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+USER1
+175
+
+
+1 row selected.
+
+SQL> 
+SQL> BEGIN
+  2    DBMS_OUTPUT.PUT_LINE('DEADLOCK_USER1_START ' ||
+  3      TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD HH24:MI:SS.FF3'));
+  4  END;
+  5  /
+DEADLOCK_USER1_START 2026-12-08 00:10:45.616
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> UPDATE enrollments
+  2     SET status = 'COMPLETED'
+  3   WHERE enrollid = (SELECT e.enrollid
+  4                       FROM enrollments e
+  5                       JOIN courses c ON c.courseid = e.courseid
+  6                       JOIN students s ON s.studentid = e.studentid
+  7                      WHERE c.title = 'Python for Data Analysis'
+  8                        AND s.phone = '0501110004');
+
+1 row updated.
+
+SQL> 
+SQL> BEGIN
+  2    DBMS_OUTPUT.PUT_LINE('DEADLOCK_USER1_FIRST_UPDATE ' ||
+  3      TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD HH24:MI:SS.FF3'));
+  4  END;
+  5  /
+DEADLOCK_USER1_FIRST_UPDATE 2026-12-08 00:10:45.628
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- User 2 starts two seconds after this session and needs time to take row R.
+SQL> BEGIN
+  2    DBMS_SESSION.SLEEP(6);
+  3  END;
+  4  /
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Row R is held by User 2 by now, so this statement waits and starts the
+SQL> -- cycle.
+SQL> BEGIN
+  2    DBMS_OUTPUT.PUT_LINE('DEADLOCK_USER1_SECOND_UPDATE_START ' ||
+  3      TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD HH24:MI:SS.FF3'));
+  4  END;
+  5  /
+DEADLOCK_USER1_SECOND_UPDATE_START 2026-12-08 00:10:51.634
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> UPDATE courses
+  2     SET price = price + 25
+  3   WHERE courseid = (SELECT courseid
+  4                       FROM courses
+  5                      WHERE title = 'Python for Data Analysis');
+                    WHERE title = 'Python for Data Analysis')
+                          *
+ERROR at line 5:
+ORA-00060: deadlock detected while waiting for resource
+Help: https://docs.oracle.com/error-help/db/ora-00060/
+
+
+SQL> 
+SQL> BEGIN
+  2    DBMS_OUTPUT.PUT_LINE('DEADLOCK_USER1_SECOND_UPDATE_END ' ||
+  3      TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD HH24:MI:SS.FF3'));
+  4  END;
+  5  /
+DEADLOCK_USER1_SECOND_UPDATE_END 2026-12-08 00:10:57.925
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Released either way: as the deadlock victim this ends the open transaction,
+SQL> -- as the survivor it releases the first row after the other update completes.
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> 
+SQL> BEGIN
+  2    DBMS_OUTPUT.PUT_LINE('DEADLOCK_USER1_ROLLBACK ' ||
+  3      TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD HH24:MI:SS.FF3'));
+  4  END;
+  5  /
+DEADLOCK_USER1_ROLLBACK 2026-12-08 00:10:57.936
+
+PL/SQL procedure successfully completed.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

@@ -1,0 +1,71 @@
+Step:   08_user1_views.log
+User:   user1
+Script: sql/setup/07_user1_views.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:18 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:17 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> CREATE OR REPLACE VIEW v_enrollments_details AS
+  2  SELECT e.enrollid,
+  3         e.studentid,
+  4         s.name AS student_name,
+  5         e.courseid,
+  6         c.title AS course_title,
+  7         c.category,
+  8         e.enrolldate,
+  9         e.amount,
+ 10         e.status
+ 11    FROM enrollments e
+ 12    JOIN students s ON s.studentid = e.studentid
+ 13    JOIN courses c ON c.courseid = e.courseid;
+
+View created.
+
+SQL> 
+SQL> CREATE OR REPLACE VIEW v_enrollments_summary AS
+  2  SELECT c.category,
+  3         COUNT(CASE WHEN e.status <> 'CANCELLED' THEN 1 END) AS enrollment_count,
+  4         COUNT(CASE WHEN e.status = 'CANCELLED' THEN 1 END) AS cancelled_count,
+  5         NVL(SUM(CASE WHEN e.status <> 'CANCELLED' THEN e.amount END), 0) AS total_amount
+  6    FROM courses c
+  7    LEFT JOIN enrollments e ON e.courseid = c.courseid
+  8   GROUP BY c.category;
+
+View created.
+
+SQL> 
+SQL> -- Courses drive the join, so a category with no enrollments still reports
+SQL> -- zero. Cancelled amounts are counted separately because they are not revenue.
+SQL> 
+SQL> COLUMN object_name FORMAT A26
+SQL> COLUMN status FORMAT A8
+SQL> 
+SQL> SELECT object_name, status
+  2    FROM user_objects
+  3   WHERE object_type = 'VIEW' AND object_name LIKE 'V\_ENROLLMENTS\_%' ESCAPE '\'
+  4   ORDER BY object_name;
+
+OBJECT_NAME                STATUS
+-------------------------- --------
+V_ENROLLMENTS_DETAILS      VALID
+V_ENROLLMENTS_SUMMARY      VALID
+
+2 rows selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

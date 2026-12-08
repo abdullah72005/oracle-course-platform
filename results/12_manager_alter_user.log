@@ -1,0 +1,51 @@
+Step:   12_manager_alter_user.log
+User:   manager
+Script: sql/setup/11_manager_alter_user.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:21 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:14 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> ALTER USER user2 ACCOUNT LOCK;
+
+User altered.
+
+SQL> ALTER USER user2 ACCOUNT UNLOCK;
+
+User altered.
+
+SQL> ALTER USER user2 QUOTA 10M ON users;
+
+User altered.
+
+SQL> 
+SQL> COLUMN username FORMAT A15
+SQL> COLUMN sid FORMAT 99999
+SQL> COLUMN serial# FORMAT 999999
+SQL> 
+SQL> SELECT username, sid, serial#
+  2    FROM v$session
+  3   WHERE sid = SYS_CONTEXT('USERENV', 'SID');
+
+USERNAME           SID SERIAL#
+--------------- ------ -------
+MANAGER_USER       222   28107
+
+1 row selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

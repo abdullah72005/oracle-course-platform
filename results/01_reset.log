@@ -1,0 +1,90 @@
+Step:   01_reset.log
+User:   dba
+Script: sql/setup/00_reset.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:12 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> DECLARE
+  2    TYPE t_name_list IS TABLE OF VARCHAR2(30);
+  3    v_users  t_name_list := t_name_list('USER2', 'USER1', 'MANAGER_USER');
+  4    v_count  NUMBER;
+  5    v_tries  NUMBER;
+  6  BEGIN
+  7    -- A session left open by an earlier run can still hold locks, so terminate
+  8    -- the project accounts before dropping them.
+  9    FOR s IN (SELECT sid, serial#
+ 10                FROM v$session
+ 11               WHERE username IN ('USER1', 'USER2', 'MANAGER_USER')) LOOP
+ 12      BEGIN
+ 13        EXECUTE IMMEDIATE 'ALTER SYSTEM KILL SESSION ''' || s.sid || ',' || s.serial# || ''' IMMEDIATE';
+ 14        DBMS_OUTPUT.PUT_LINE('Killed session ' || s.sid || ',' || s.serial#);
+ 15      EXCEPTION
+ 16        WHEN OTHERS THEN
+ 17          -- A session that is busy when the kill arrives is marked for kill and
+ 18          -- ends shortly after, so it is not really left behind.
+ 19          IF SQLCODE = -31 THEN
+ 20            DBMS_OUTPUT.PUT_LINE('Session ' || s.sid || ',' || s.serial# || ' marked for kill');
+ 21          ELSE
+ 22            DBMS_OUTPUT.PUT_LINE('Session ' || s.sid || ',' || s.serial# || ' left running: ' || SQLERRM);
+ 23          END IF;
+ 24      END;
+ 25    END LOOP;
+ 26  
+ 27    FOR i IN 1 .. v_users.COUNT LOOP
+ 28      SELECT COUNT(*) INTO v_count FROM dba_users WHERE username = v_users(i);
+ 29      IF v_count = 0 THEN
+ 30        DBMS_OUTPUT.PUT_LINE('User ' || v_users(i) || ' does not exist');
+ 31      ELSE
+ 32        v_tries := 0;
+ 33        LOOP
+ 34          BEGIN
+ 35            EXECUTE IMMEDIATE 'DROP USER ' || v_users(i) || ' CASCADE';
+ 36            DBMS_OUTPUT.PUT_LINE('Dropped user ' || v_users(i));
+ 37            EXIT;
+ 38          EXCEPTION
+ 39            WHEN OTHERS THEN
+ 40              -- A killed session keeps the account connected for a moment.
+ 41              IF SQLCODE = -1940 AND v_tries < 10 THEN
+ 42                v_tries := v_tries + 1;
+ 43                DBMS_LOCK.SLEEP(1);
+ 44              ELSE
+ 45                RAISE;
+ 46              END IF;
+ 47          END;
+ 48        END LOOP;
+ 49      END IF;
+ 50    END LOOP;
+ 51  
+ 52    SELECT COUNT(*) INTO v_count FROM dba_roles WHERE role = 'MANAGER_ROLE';
+ 53    IF v_count = 0 THEN
+ 54      DBMS_OUTPUT.PUT_LINE('Role manager_role does not exist');
+ 55    ELSE
+ 56      EXECUTE IMMEDIATE 'DROP ROLE manager_role';
+ 57      DBMS_OUTPUT.PUT_LINE('Dropped role manager_role');
+ 58    END IF;
+ 59  END;
+ 60  /
+Dropped user USER2
+Dropped user USER1
+Dropped user MANAGER_USER
+Dropped role manager_role
+
+PL/SQL procedure successfully completed.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

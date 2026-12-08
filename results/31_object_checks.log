@@ -1,0 +1,251 @@
+Step:   31_object_checks.log
+User:   user1
+Script: tests/object_checks.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:11:01 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:11:00 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> DECLARE
+  2    v_n         NUMBER;
+  3    v_value     NUMBER;
+  4    v_amount    NUMBER;
+  5    v_title     VARCHAR2(100);
+  6    v_demo      NUMBER;
+  7    v_student   NUMBER;
+  8    v_status    VARCHAR2(10);
+  9    v_max       NUMBER;
+ 10  
+ 11    PROCEDURE pass_if(p_ok BOOLEAN, p_label VARCHAR2) IS
+ 12    BEGIN
+ 13      IF p_ok THEN
+ 14        DBMS_OUTPUT.PUT_LINE('PASS ' || p_label);
+ 15      ELSE
+ 16        RAISE_APPLICATION_ERROR(-20910, 'FAIL ' || p_label);
+ 17      END IF;
+ 18    END;
+ 19  
+ 20    PROCEDURE expect_amount(p_actual NUMBER, p_expected NUMBER, p_label VARCHAR2) IS
+ 21    BEGIN
+ 22      pass_if(ABS(p_actual - p_expected) < 0.001, p_label || ' = ' || p_expected);
+ 23    END;
+ 24  BEGIN
+ 25    SELECT COUNT(*) INTO v_n
+ 26      FROM user_objects
+ 27     WHERE status = 'INVALID';
+ 28    pass_if(v_n = 0, 'no invalid objects in the user1 schema');
+ 29  
+ 30    SELECT COUNT(*) INTO v_n FROM user_errors;
+ 31    pass_if(v_n = 0, 'user_errors is empty');
+ 32  
+ 33    SELECT COUNT(*) INTO v_n
+ 34      FROM user_objects
+ 35     WHERE object_type = 'FUNCTION'
+ 36       AND object_name IN ('AVG_ENROLLMENT_AMOUNT',
+ 37                           'TOTAL_PAID_BY_STUDENT',
+ 38                           'MOST_ENROLLED_COURSE')
+ 39       AND status = 'VALID';
+ 40    pass_if(v_n = 3, 'the three functions exist and are valid');
+ 41  
+ 42    SELECT COUNT(*) INTO v_n
+ 43      FROM user_objects
+ 44     WHERE object_type = 'PROCEDURE' AND object_name = 'ENROLL_STUDENT'
+ 45       AND status = 'VALID';
+ 46    pass_if(v_n = 1, 'enroll_student is valid');
+ 47  
+ 48    SELECT COUNT(*) INTO v_n
+ 49      FROM user_objects
+ 50     WHERE object_type = 'TRIGGER' AND object_name = 'ENROLLMENTS_LOG_TRG'
+ 51       AND status = 'VALID';
+ 52    pass_if(v_n = 1, 'the logging trigger is valid');
+ 53  
+ 54    SELECT COUNT(*) INTO v_n
+ 55      FROM user_objects
+ 56     WHERE object_type = 'VIEW'
+ 57       AND object_name IN ('V_ENROLLMENTS_DETAILS', 'V_ENROLLMENTS_SUMMARY')
+ 58       AND status = 'VALID';
+ 59    pass_if(v_n = 2, 'both views exist and are valid');
+ 60  
+ 61    -- Databases: 5 rows at 450.00 plus 3 rows at 520.00 = 3810.00 / 8.
+ 62    expect_amount(avg_enrollment_amount('Databases'), 476.25, 'average Databases');
+ 63    -- Programming: 400.00 plus 350.00 = 750.00 / 2.
+ 64    expect_amount(avg_enrollment_amount('programming'), 375, 'average Programming');
+ 65    -- Design: 300.00 plus 3 rows at 380.00 = 1440.00 / 4; cancelled ignored.
+ 66    expect_amount(avg_enrollment_amount(' DESIGN '), 360, 'average Design');
+ 67    expect_amount(avg_enrollment_amount('Marketing'), 0, 'unknown category average');
+ 68  
+ 69    -- Amina: 450.00 + 520.00 + 380.00; looked up by phone, like the demo does.
+ 70    SELECT studentid INTO v_student FROM students WHERE phone = '0501110001';
+ 71    expect_amount(total_paid_by_student(v_student), 1350, 'Amina total');
+ 72    -- Nadia: 380.00 completed plus the 350.00 trigger-demo row.
+ 73    SELECT studentid INTO v_student FROM students WHERE phone = '0501110006';
+ 74    expect_amount(total_paid_by_student(v_student), 730, 'Nadia total');
+ 75    SELECT studentid INTO v_student FROM students WHERE phone = '0501110008';
+ 76    expect_amount(total_paid_by_student(v_student), 0, 'student without enrolments total');
+ 77  
+ 78    v_title := most_enrolled_course;
+ 79    pass_if(v_title = 'Oracle SQL Fundamentals', 'most enrolled course is Oracle SQL Fundamentals');
+ 80  
+ 81    -- Tie-break: two extra completed rows raise Advanced PL/SQL to the same
+ 82    -- non-cancelled count as Oracle SQL Fundamentals. With two courses level at
+ 83    -- the top the function must pick the smaller course id. Everything here is
+ 84    -- rolled back before the rest of the checks.
+ 85    INSERT INTO enrollments (courseid, studentid, enrolldate, amount, status)
+ 86    SELECT c.courseid, s.studentid, SYSDATE, c.price, 'COMPLETED'
+ 87      FROM courses c, students s
+ 88     WHERE c.title = 'Advanced PL/SQL'
+ 89       AND s.phone IN ('0501110007', '0501110008');
+ 90  
+ 91    SELECT COUNT(*) INTO v_n
+ 92      FROM enrollments e
+ 93      JOIN courses c ON c.courseid = e.courseid
+ 94     WHERE c.title = 'Advanced PL/SQL' AND e.status <> 'CANCELLED';
+ 95    SELECT COUNT(*) INTO v_value
+ 96      FROM enrollments e
+ 97      JOIN courses c ON c.courseid = e.courseid
+ 98     WHERE c.title = 'Oracle SQL Fundamentals' AND e.status <> 'CANCELLED';
+ 99    SELECT MAX(cnt) INTO v_max
+100      FROM (SELECT COUNT(*) AS cnt
+101              FROM enrollments
+102             WHERE status <> 'CANCELLED'
+103             GROUP BY courseid);
+104    pass_if(v_n = v_value AND v_n = v_max,
+105            'the test rows put two courses level at the top');
+106  
+107    v_title := most_enrolled_course;
+108    pass_if(v_title = 'Oracle SQL Fundamentals', 'a tie goes to the smaller course id');
+109  
+110    ROLLBACK;
+111  
+112    v_title := most_enrolled_course;
+113    pass_if(v_title = 'Oracle SQL Fundamentals',
+114            'the rolled-back tie leaves the winner unchanged');
+115  
+116    -- Both views agree with a direct aggregate over the base tables.
+117    FOR r IN (SELECT * FROM v_enrollments_summary) LOOP
+118      SELECT COUNT(CASE WHEN e.status <> 'CANCELLED' THEN 1 END),
+119             COUNT(CASE WHEN e.status = 'CANCELLED' THEN 1 END),
+120             NVL(SUM(CASE WHEN e.status <> 'CANCELLED' THEN e.amount END), 0)
+121        INTO v_n, v_value, v_amount
+122        FROM courses c
+123        LEFT JOIN enrollments e ON e.courseid = c.courseid
+124       WHERE c.category = r.category
+125       GROUP BY c.category;
+126  
+127      pass_if(r.enrollment_count = v_n
+128              AND r.cancelled_count = v_value
+129              AND ABS(r.total_amount - v_amount) < 0.001,
+130              'summary row matches direct aggregate for ' || r.category);
+131    END LOOP;
+132  
+133    SELECT COUNT(*) INTO v_n
+134      FROM v_enrollments_details d
+135      JOIN enrollments e ON e.enrollid = d.enrollid
+136      JOIN students s ON s.studentid = e.studentid
+137      JOIN courses c ON c.courseid = e.courseid
+138     WHERE d.student_name = s.name
+139       AND d.course_title = c.title
+140       AND d.category = c.category;
+141    SELECT COUNT(*) INTO v_value FROM v_enrollments_details;
+142    pass_if(v_n = v_value, 'details view joins every enrollment to its student and course');
+143  
+144    SELECT e.enrollid INTO v_demo
+145      FROM enrollments e
+146      JOIN courses c ON c.courseid = e.courseid
+147      JOIN students s ON s.studentid = e.studentid
+148     WHERE c.title = 'Web Development Basics'
+149       AND s.phone = '0501110006';
+150  
+151    SELECT COUNT(*) INTO v_n
+152      FROM enrollments_log
+153     WHERE enrollid = v_demo AND actiontype = 'INSERT';
+154    pass_if(v_n = 1, 'trigger logged one INSERT for the demo enrollment');
+155  
+156    SELECT COUNT(*) INTO v_n
+157      FROM enrollments_log
+158     WHERE enrollid = v_demo AND actiontype = 'UPDATE';
+159    pass_if(v_n = 1, 'trigger logged one UPDATE for the demo enrollment');
+160  
+161    SELECT COUNT(*) INTO v_n
+162      FROM user_tab_privs_made
+163     WHERE table_name = 'ENROLLMENTS_LOG' AND grantee = 'USER2';
+164    pass_if(v_n = 1, 'user2 holds exactly one privilege on the log table');
+165  
+166    SELECT COUNT(*) INTO v_n
+167      FROM user_tab_privs_made
+168     WHERE table_name = 'ENROLLMENTS_LOG' AND grantee = 'USER2'
+169       AND privilege = 'SELECT';
+170    pass_if(v_n = 1, 'that privilege is select');
+171  
+172    -- Part (i): session A committed its ACTIVE -> COMPLETED change on the
+173    -- UI Design Principles row for Sara Idris.
+174    SELECT e.status INTO v_status
+175      FROM enrollments e
+176      JOIN courses c ON c.courseid = e.courseid
+177      JOIN students s ON s.studentid = e.studentid
+178     WHERE c.title = 'UI Design Principles'
+179       AND s.phone = '0501110005';
+180    pass_if(v_status = 'COMPLETED', 'the blocking demo left its row completed');
+181  
+182    -- Part (j): both deadlock updates were rolled back.
+183    SELECT e.status INTO v_status
+184      FROM enrollments e
+185      JOIN courses c ON c.courseid = e.courseid
+186      JOIN students s ON s.studentid = e.studentid
+187     WHERE c.title = 'Python for Data Analysis'
+188       AND s.phone = '0501110004';
+189    pass_if(v_status = 'ACTIVE', 'the deadlock left its enrollment unchanged');
+190  
+191    SELECT price INTO v_amount
+192      FROM courses
+193     WHERE title = 'Python for Data Analysis';
+194    expect_amount(v_amount, 400, 'the deadlock left the course price unchanged');
+195  END;
+196  /
+PASS no invalid objects in the user1 schema
+PASS user_errors is empty
+PASS the three functions exist and are valid
+PASS enroll_student is valid
+PASS the logging trigger is valid
+PASS both views exist and are valid
+PASS average Databases = 476.25
+PASS average Programming = 375
+PASS average Design = 360
+PASS unknown category average = 0
+PASS Amina total = 1350
+PASS Nadia total = 730
+PASS student without enrolments total = 0
+PASS most enrolled course is Oracle SQL Fundamentals
+PASS the test rows put two courses level at the top
+PASS a tie goes to the smaller course id
+PASS the rolled-back tie leaves the winner unchanged
+PASS summary row matches direct aggregate for Databases
+PASS summary row matches direct aggregate for Programming
+PASS summary row matches direct aggregate for Design
+PASS details view joins every enrollment to its student and course
+PASS trigger logged one INSERT for the demo enrollment
+PASS trigger logged one UPDATE for the demo enrollment
+PASS user2 holds exactly one privilege on the log table
+PASS that privilege is select
+PASS the blocking demo left its row completed
+PASS the deadlock left its enrollment unchanged
+PASS the deadlock left the course price unchanged = 400
+
+PL/SQL procedure successfully completed.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

@@ -1,0 +1,155 @@
+Step:   25_blocking_monitor.log
+User:   manager
+Script: sql/demos/i_blocking_monitor.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:33 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:21 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR CONTINUE
+SQL> 
+SQL> COLUMN username FORMAT A10
+SQL> COLUMN sid FORMAT 99999
+SQL> COLUMN serial# FORMAT 999999
+SQL> COLUMN status FORMAT A8
+SQL> COLUMN event FORMAT A34
+SQL> COLUMN blocking_session FORMAT 99999
+SQL> COLUMN session_role FORMAT A12
+SQL> 
+SQL> -- Poll until USER2 is visibly waiting on a row lock. The loop stops after
+SQL> -- about twenty seconds, inside session A's fifteen-second hold plus connect
+SQL> -- time, and says so when no wait appears.
+SQL> DECLARE
+  2    v_wait  NUMBER;
+  3    v_polls NUMBER := 0;
+  4  BEGIN
+  5    LOOP
+  6      v_polls := v_polls + 1;
+  7      SELECT COUNT(*)
+  8        INTO v_wait
+  9        FROM v$session
+ 10       WHERE username = 'USER2'
+ 11         AND event = 'enq: TX - row lock contention';
+ 12      EXIT WHEN v_wait > 0 OR v_polls >= 20;
+ 13      DBMS_SESSION.SLEEP(1);
+ 14    END LOOP;
+ 15  
+ 16    IF v_wait = 0 THEN
+ 17      DBMS_OUTPUT.PUT_LINE('MONITOR_TIMEOUT: no row lock wait appeared within 20 seconds');
+ 18    ELSE
+ 19      DBMS_OUTPUT.PUT_LINE('MONITOR_WAIT_SEEN after ' || v_polls || ' poll(s)');
+ 20    END IF;
+ 21  END;
+ 22  /
+MONITOR_WAIT_SEEN after 2 poll(s)
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- The whole picture from V$SESSION. A row is a BLOCKER when another project
+SQL> -- session points at its SID, and a WAITING row is one that points elsewhere.
+SQL> SELECT s.username,
+  2         s.sid,
+  3         s.serial#,
+  4         s.status,
+  5         s.event,
+  6         s.blocking_session,
+  7         CASE
+  8           WHEN EXISTS (SELECT 1
+  9                          FROM v$session b
+ 10                         WHERE b.blocking_session = s.sid
+ 11                           AND b.username IN ('USER1', 'USER2'))
+ 12             THEN 'BLOCKER'
+ 13           WHEN s.blocking_session IS NOT NULL
+ 14             THEN 'WAITING'
+ 15         END AS session_role
+ 16    FROM v$session s
+ 17   WHERE s.username IN ('USER1', 'USER2')
+ 18   ORDER BY s.username;
+
+USERNAME      SID SERIAL# STATUS   EVENT                              BLOCKING_SESSION SESSION_ROLE
+---------- ------ ------- -------- ---------------------------------- ---------------- ------------
+USER1         175   52409 ACTIVE   PL/SQL lock timer                                   BLOCKER
+USER2          51   44461 ACTIVE   enq: TX - row lock contention                   175 WAITING
+
+2 rows selected.
+
+SQL> 
+SQL> -- One line per session. The ids and the event name are read from V$SESSION,
+SQL> -- so these lines cannot be produced by a script that did not observe the
+SQL> -- wait.
+SQL> DECLARE
+  2    v_blocker_user    v$session.username%TYPE;
+  3    v_blocker_sid     v$session.sid%TYPE;
+  4    v_blocker_serial  v$session.serial#%TYPE;
+  5    v_waiter_user     v$session.username%TYPE;
+  6    v_waiter_sid      v$session.sid%TYPE;
+  7    v_waiter_serial   v$session.serial#%TYPE;
+  8    v_blocked_by      v$session.blocking_session%TYPE;
+  9    v_waiter_event    v$session.event%TYPE;
+ 10  BEGIN
+ 11    FOR r IN (SELECT s.username,
+ 12                     s.sid,
+ 13                     s.serial#,
+ 14                     s.event,
+ 15                     s.blocking_session,
+ 16                     CASE
+ 17                       WHEN EXISTS (SELECT 1
+ 18                                      FROM v$session b
+ 19                                     WHERE b.blocking_session = s.sid
+ 20                                       AND b.username IN ('USER1', 'USER2'))
+ 21                         THEN 'BLOCKER'
+ 22                       WHEN s.blocking_session IS NOT NULL
+ 23                         THEN 'WAITING'
+ 24                     END AS session_role
+ 25                FROM v$session s
+ 26               WHERE s.username IN ('USER1', 'USER2')) LOOP
+ 27      IF r.session_role = 'BLOCKER' THEN
+ 28        DBMS_OUTPUT.PUT_LINE('BLOCKER  ' || r.username ||
+ 29          ' SID=' || r.sid || ' SERIAL#=' || r.serial#);
+ 30        v_blocker_user := r.username;
+ 31        v_blocker_sid := r.sid;
+ 32        v_blocker_serial := r.serial#;
+ 33      ELSIF r.session_role = 'WAITING' THEN
+ 34        DBMS_OUTPUT.PUT_LINE('WAITING  ' || r.username ||
+ 35          ' SID=' || r.sid || ' SERIAL#=' || r.serial# ||
+ 36          ' BLOCKED_BY=' || r.blocking_session ||
+ 37          ' EVENT=' || r.event);
+ 38        v_waiter_user := r.username;
+ 39        v_waiter_sid := r.sid;
+ 40        v_waiter_serial := r.serial#;
+ 41        v_blocked_by := r.blocking_session;
+ 42        v_waiter_event := r.event;
+ 43      END IF;
+ 44    END LOOP;
+ 45  
+ 46    IF v_blocker_sid IS NOT NULL AND v_waiter_sid IS NOT NULL THEN
+ 47      DBMS_OUTPUT.PUT_LINE(v_waiter_user || ' (SID ' || v_waiter_sid ||
+ 48        ', SERIAL# ' || v_waiter_serial || ') is waiting on ' ||
+ 49        v_blocker_user || ' (SID ' || v_blocker_sid ||
+ 50        ', SERIAL# ' || v_blocker_serial || ')');
+ 51    ELSE
+ 52      DBMS_OUTPUT.PUT_LINE('MONITOR_TIMEOUT: could not label both sessions');
+ 53    END IF;
+ 54  END;
+ 55  /
+WAITING  USER2 SID=51 SERIAL#=44461 BLOCKED_BY=175 EVENT=enq: TX - row lock contention
+BLOCKER  USER1 SID=175 SERIAL#=52409
+USER2 (SID 51, SERIAL# 44461) is waiting on USER1 (SID 175, SERIAL# 52409)
+
+PL/SQL procedure successfully completed.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

@@ -1,0 +1,88 @@
+Step:   32_procedure_checks.log
+User:   user2
+Script: tests/procedure_checks.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:11:02 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:47 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> DECLARE
+  2    v_course   NUMBER;
+  3    v_student  NUMBER;
+  4    v_price    NUMBER;
+  5    v_amount   NUMBER;
+  6    v_status   VARCHAR2(10);
+  7    v_code     NUMBER;
+  8    v_n        NUMBER;
+  9  
+ 10    PROCEDURE pass_if(p_ok BOOLEAN, p_label VARCHAR2) IS
+ 11    BEGIN
+ 12      IF p_ok THEN
+ 13        DBMS_OUTPUT.PUT_LINE('PASS ' || p_label);
+ 14      ELSE
+ 15        RAISE_APPLICATION_ERROR(-20911, 'FAIL ' || p_label);
+ 16      END IF;
+ 17    END;
+ 18  BEGIN
+ 19    SELECT courseid INTO v_course
+ 20      FROM user1.courses WHERE title = 'Data Visualisation';
+ 21    SELECT studentid INTO v_student
+ 22      FROM user1.students WHERE phone = '0501110008';
+ 23  
+ 24    v_code := 0;
+ 25    BEGIN
+ 26      user1.enroll_student(v_course, v_student);
+ 27    EXCEPTION
+ 28      WHEN OTHERS THEN
+ 29        v_code := SQLCODE;
+ 30    END;
+ 31    ROLLBACK;
+ 32    pass_if(v_code = -20001, 'a full course raises -20001');
+ 33  
+ 34    -- A successful call must not commit. The row is checked inside the
+ 35    -- transaction, then rolled back and expected to be gone.
+ 36    SELECT courseid INTO v_course
+ 37      FROM user1.courses WHERE title = 'Python for Data Analysis';
+ 38    SELECT studentid INTO v_student
+ 39      FROM user1.students WHERE phone = '0501110008';
+ 40    SELECT price INTO v_price
+ 41      FROM user1.courses WHERE courseid = v_course;
+ 42  
+ 43    user1.enroll_student(v_course, v_student);
+ 44  
+ 45    SELECT amount, status INTO v_amount, v_status
+ 46      FROM user1.enrollments
+ 47     WHERE courseid = v_course AND studentid = v_student;
+ 48    pass_if(ABS(v_amount - v_price) < 0.001 AND v_status = 'ACTIVE',
+ 49            'the procedure copies the price and activates the enrollment');
+ 50  
+ 51    ROLLBACK;
+ 52  
+ 53    SELECT COUNT(*) INTO v_n
+ 54      FROM user1.enrollments
+ 55     WHERE courseid = v_course AND studentid = v_student;
+ 56    pass_if(v_n = 0, 'the procedure leaves the commit to the caller');
+ 57  END;
+ 58  /
+PASS a full course raises -20001
+PASS the procedure copies the price and activates the enrollment
+PASS the procedure leaves the commit to the caller
+
+PL/SQL procedure successfully completed.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

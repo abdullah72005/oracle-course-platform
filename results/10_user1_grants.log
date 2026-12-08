@@ -1,0 +1,81 @@
+Step:   10_user1_grants.log
+User:   user1
+Script: sql/setup/09_user1_grants.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:19 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:18 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> GRANT SELECT ON courses TO user2 WITH GRANT OPTION;
+
+Grant succeeded.
+
+SQL> GRANT SELECT ON students TO user2;
+
+Grant succeeded.
+
+SQL> GRANT SELECT, INSERT, UPDATE ON enrollments TO user2;
+
+Grant succeeded.
+
+SQL> GRANT SELECT ON enrollments_log TO user2;
+
+Grant succeeded.
+
+SQL> GRANT UPDATE ON courses TO user2;
+
+Grant succeeded.
+
+SQL> 
+SQL> -- USER2 calls the enrollment procedure.
+SQL> GRANT EXECUTE ON enroll_student TO user2;
+
+Grant succeeded.
+
+SQL> 
+SQL> -- USER2 inserts with the column default, which reads this sequence.
+SQL> GRANT SELECT ON enrollments_seq TO user2;
+
+Grant succeeded.
+
+SQL> 
+SQL> COLUMN grantee FORMAT A16
+SQL> COLUMN table_name FORMAT A20
+SQL> COLUMN privilege FORMAT A20
+SQL> COLUMN grantable FORMAT A10
+SQL> 
+SQL> SELECT grantee, table_name, privilege, grantable
+  2    FROM user_tab_privs_made
+  3   ORDER BY table_name, grantee, privilege;
+
+GRANTEE          TABLE_NAME           PRIVILEGE            GRANTABLE
+---------------- -------------------- -------------------- ----------
+USER2            COURSES              SELECT               YES
+USER2            COURSES              UPDATE               NO
+USER2            ENROLLMENTS          INSERT               NO
+USER2            ENROLLMENTS          SELECT               NO
+USER2            ENROLLMENTS          UPDATE               NO
+USER2            ENROLLMENTS_LOG      SELECT               NO
+USER2            ENROLLMENTS_SEQ      SELECT               NO
+USER2            ENROLL_STUDENT       EXECUTE              NO
+USER2            STUDENTS             SELECT               NO
+PUBLIC           USER1                INHERIT PRIVILEGES   NO
+
+10 rows selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

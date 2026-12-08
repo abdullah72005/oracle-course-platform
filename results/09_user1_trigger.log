@@ -1,0 +1,56 @@
+Step:   09_user1_trigger.log
+User:   user1
+Script: sql/setup/08_user1_trigger.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:18 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:18 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER enrollments_log_trg
+  2  AFTER INSERT OR UPDATE ON enrollments
+  3  FOR EACH ROW
+  4  BEGIN
+  5    IF INSERTING THEN
+  6      INSERT INTO enrollments_log (enrollid, actiontype)
+  7      VALUES (:NEW.enrollid, 'INSERT');
+  8    ELSIF UPDATING THEN
+  9      INSERT INTO enrollments_log (enrollid, actiontype)
+ 10      VALUES (:NEW.enrollid, 'UPDATE');
+ 11    END IF;
+ 12  END;
+ 13  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> COLUMN object_name FORMAT A26
+SQL> COLUMN status FORMAT A8
+SQL> 
+SQL> SELECT object_name, status
+  2    FROM user_objects
+  3   WHERE object_type = 'TRIGGER' AND object_name = 'ENROLLMENTS_LOG_TRG';
+
+OBJECT_NAME                STATUS
+-------------------------- --------
+ENROLLMENTS_LOG_TRG        VALID
+
+1 row selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

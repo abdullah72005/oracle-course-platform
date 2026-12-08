@@ -1,0 +1,93 @@
+Step:   30_constraint_checks.log
+User:   user1
+Script: tests/constraint_checks.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:11:00 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:58 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> DECLARE
+  2    v_code NUMBER;
+  3    v_msg  VARCHAR2(400);
+  4  
+  5    PROCEDURE expect_fail(p_sql VARCHAR2, p_label VARCHAR2, p_expected NUMBER) IS
+  6    BEGIN
+  7      v_code := 0;
+  8      v_msg  := 'no error';
+  9      BEGIN
+ 10        EXECUTE IMMEDIATE p_sql;
+ 11      EXCEPTION
+ 12        WHEN OTHERS THEN
+ 13          v_code := SQLCODE;
+ 14          v_msg  := SQLERRM;
+ 15      END;
+ 16      ROLLBACK;
+ 17  
+ 18      IF v_code = p_expected THEN
+ 19        DBMS_OUTPUT.PUT_LINE('PASS ' || p_label || ' -> ' || v_msg);
+ 20      ELSIF v_code = 0 THEN
+ 21        RAISE_APPLICATION_ERROR(-20901, 'FAIL ' || p_label || ' was accepted');
+ 22      ELSE
+ 23        RAISE_APPLICATION_ERROR(-20902, 'FAIL ' || p_label || ' raised ' || v_msg);
+ 24      END IF;
+ 25    END;
+ 26  BEGIN
+ 27    expect_fail(
+ 28      q'[INSERT INTO courses (title, category, price, capacity)
+ 29         VALUES ('Zero Price Course', 'Testing', 0, 10)]',
+ 30      'courses.price <= 0', -2290);
+ 31  
+ 32    expect_fail(
+ 33      q'[INSERT INTO courses (title, category, price, capacity)
+ 34         VALUES ('Zero Capacity Course', 'Testing', 100, 0)]',
+ 35      'courses.capacity <= 0', -2290);
+ 36  
+ 37    expect_fail(
+ 38      q'[INSERT INTO enrollments (courseid, studentid, amount, status)
+ 39         VALUES ((SELECT courseid FROM courses WHERE title = 'Web Development Basics'),
+ 40                 (SELECT MIN(studentid) FROM students), 100, 'PENDING')]',
+ 41      'enrollments.status not in the allowed list', -2290);
+ 42  
+ 43    expect_fail(
+ 44      q'[INSERT INTO students (name, phone)
+ 45         VALUES ('Duplicate Phone', (SELECT phone FROM students WHERE studentid = 1))]',
+ 46      'students.phone duplicate', -1);
+ 47  
+ 48    expect_fail(
+ 49      q'[INSERT INTO enrollments (courseid, studentid, amount, status)
+ 50         VALUES ((SELECT courseid FROM courses WHERE title = 'Advanced PL/SQL'),
+ 51                 (SELECT studentid FROM students WHERE phone = '0501110001'),
+ 52                 100, 'ACTIVE')]',
+ 53      'enrollments duplicate active pair', -1);
+ 54  
+ 55    expect_fail(
+ 56      q'[INSERT INTO enrollments (courseid, studentid, amount, status)
+ 57         VALUES (999999, (SELECT MIN(studentid) FROM students), 100, 'ACTIVE')]',
+ 58      'enrollments.courseid missing parent', -2291);
+ 59  END;
+ 60  /
+PASS courses.price <= 0 -> ORA-02290: check constraint (USER1.COURSES_PRICE_CK) violated
+PASS courses.capacity <= 0 -> ORA-02290: check constraint (USER1.COURSES_CAPACITY_CK) violated
+PASS enrollments.status not in the allowed list -> ORA-02290: check constraint (USER1.ENROLLMENTS_STATUS_CK) violated
+PASS students.phone duplicate -> ORA-00001: unique constraint (USER1.STUDENTS_PHONE_UK) violated on table USER1.STUDENTS columns (PHONE)
+PASS enrollments duplicate active pair -> ORA-00001: unique constraint (USER1.ENROLLMENTS_ACTIVE_UK) violated on table USER1.ENROLLMENTS columns (SYS_NC00007$, SYS_NC00008$)
+PASS enrollments.courseid missing parent -> ORA-02291: integrity constraint (USER1.ENROLLMENTS_COURSE_FK) violated - parent key not found
+
+PL/SQL procedure successfully completed.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

@@ -1,0 +1,86 @@
+Step:   15_privileges_user2.log
+User:   user2
+Script: sql/checks/privileges_user2.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:23 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:20 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> COLUMN privilege FORMAT A28
+SQL> COLUMN admin_option FORMAT A12
+SQL> COLUMN owner FORMAT A8
+SQL> COLUMN table_name FORMAT A20
+SQL> COLUMN grantor FORMAT A12
+SQL> COLUMN grantable FORMAT A10
+SQL> COLUMN grantee FORMAT A15
+SQL> COLUMN tablespace_name FORMAT A16
+SQL> COLUMN max_bytes FORMAT 999999999999
+SQL> 
+SQL> SELECT privilege, admin_option
+  2    FROM user_sys_privs
+  3   ORDER BY privilege;
+
+PRIVILEGE                    ADMIN_OPTION
+---------------------------- ------------
+CREATE SESSION               NO
+
+1 row selected.
+
+SQL> 
+SQL> SELECT owner, table_name, grantor, privilege, grantable
+  2    FROM user_tab_privs_recd
+  3   ORDER BY table_name, privilege;
+
+OWNER    TABLE_NAME           GRANTOR      PRIVILEGE                    GRANTABLE
+-------- -------------------- ------------ ---------------------------- ----------
+USER1    COURSES              USER1        SELECT                       YES
+USER1    COURSES              USER1        UPDATE                       NO
+USER1    ENROLLMENTS          USER1        INSERT                       NO
+USER1    ENROLLMENTS          USER1        SELECT                       NO
+USER1    ENROLLMENTS          USER1        UPDATE                       NO
+USER1    ENROLLMENTS_LOG      USER1        SELECT                       NO
+USER1    ENROLLMENTS_SEQ      USER1        SELECT                       NO
+USER1    ENROLL_STUDENT       USER1        EXECUTE                      NO
+USER1    STUDENTS             USER1        SELECT                       NO
+
+9 rows selected.
+
+SQL> 
+SQL> -- ALL_TAB_PRIVS_MADE includes the grant USER2 made on USER1.COURSES.
+SQL> SELECT grantee, table_name, privilege, grantable
+  2    FROM all_tab_privs_made
+  3   ORDER BY table_name, grantee;
+
+GRANTEE         TABLE_NAME           PRIVILEGE                    GRANTABLE
+--------------- -------------------- ---------------------------- ----------
+MANAGER_USER    COURSES              SELECT                       NO
+PUBLIC          USER2                INHERIT PRIVILEGES           NO
+
+2 rows selected.
+
+SQL> 
+SQL> SELECT tablespace_name, max_bytes
+  2    FROM user_ts_quotas;
+
+TABLESPACE_NAME      MAX_BYTES
+---------------- -------------
+USERS                 10485760
+
+1 row selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

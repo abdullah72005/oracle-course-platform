@@ -1,0 +1,137 @@
+Step:   05_user1_reference.log
+User:   user1
+Script: sql/setup/04_user1_reference.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:16 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:15 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> INSERT INTO courses (title, category, price, capacity) VALUES
+  2    ('Oracle SQL Fundamentals', 'Databases', 450.00, 20);
+
+1 row created.
+
+SQL> INSERT INTO courses (title, category, price, capacity) VALUES
+  2    ('Advanced PL/SQL', 'Databases', 520.00, 15);
+
+1 row created.
+
+SQL> INSERT INTO courses (title, category, price, capacity) VALUES
+  2    ('Python for Data Analysis', 'Programming', 400.00, 12);
+
+1 row created.
+
+SQL> INSERT INTO courses (title, category, price, capacity) VALUES
+  2    ('Web Development Basics', 'Programming', 350.00, 18);
+
+1 row created.
+
+SQL> INSERT INTO courses (title, category, price, capacity) VALUES
+  2    ('UI Design Principles', 'Design', 300.00, 10);
+
+1 row created.
+
+SQL> -- Capacity 2 makes this the full course used by the enrolment tests.
+SQL> INSERT INTO courses (title, category, price, capacity) VALUES
+  2    ('Data Visualisation', 'Design', 380.00, 2);
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO students (name, phone) VALUES ('Amina Haddad', '0501110001');
+
+1 row created.
+
+SQL> INSERT INTO students (name, phone) VALUES ('Omar Nasser', '0501110002');
+
+1 row created.
+
+SQL> INSERT INTO students (name, phone) VALUES ('Layla Mansour', '0501110003');
+
+1 row created.
+
+SQL> INSERT INTO students (name, phone) VALUES ('Yousef Karim', '0501110004');
+
+1 row created.
+
+SQL> INSERT INTO students (name, phone) VALUES ('Sara Idris', '0501110005');
+
+1 row created.
+
+SQL> INSERT INTO students (name, phone) VALUES ('Nadia Fares', '0501110006');
+
+1 row created.
+
+SQL> -- The next two students start without enrolments.
+SQL> INSERT INTO students (name, phone) VALUES ('Hana Saleh', '0501110007');
+
+1 row created.
+
+SQL> INSERT INTO students (name, phone) VALUES ('Tariq Aziz', '0501110008');
+
+1 row created.
+
+SQL> 
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> COLUMN courseid FORMAT 9990
+SQL> COLUMN studentid FORMAT 9990
+SQL> COLUMN title FORMAT A28
+SQL> COLUMN name FORMAT A16
+SQL> COLUMN category FORMAT A14
+SQL> COLUMN price FORMAT 99990.00
+SQL> COLUMN capacity FORMAT 9990
+SQL> COLUMN phone FORMAT A12
+SQL> 
+SQL> SELECT c.courseid, c.title, c.category, c.price, c.capacity
+  2    FROM courses c
+  3   ORDER BY c.courseid;
+
+COURSEID TITLE                        CATEGORY           PRICE CAPACITY
+-------- ---------------------------- -------------- --------- --------
+       1 Oracle SQL Fundamentals      Databases         450.00       20
+       2 Advanced PL/SQL              Databases         520.00       15
+       3 Python for Data Analysis     Programming       400.00       12
+       4 Web Development Basics       Programming       350.00       18
+       5 UI Design Principles         Design            300.00       10
+       6 Data Visualisation           Design            380.00        2
+
+6 rows selected.
+
+SQL> 
+SQL> SELECT s.studentid, s.name, s.phone
+  2    FROM students s
+  3   ORDER BY s.studentid;
+
+STUDENTID NAME             PHONE
+--------- ---------------- ------------
+        1 Amina Haddad     0501110001
+        2 Omar Nasser      0501110002
+        3 Layla Mansour    0501110003
+        4 Yousef Karim     0501110004
+        5 Sara Idris       0501110005
+        6 Nadia Fares      0501110006
+        7 Hana Saleh       0501110007
+        8 Tariq Aziz       0501110008
+
+8 rows selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

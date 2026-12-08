@@ -1,0 +1,108 @@
+Step:   06_user1_functions.log
+User:   user1
+Script: sql/setup/05_user1_functions.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:16 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:16 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> -- Average amount paid for the courses of one category. Cancelled enrollments
+SQL> -- are not revenue, so they are left out. An unknown category averages nothing.
+SQL> CREATE OR REPLACE FUNCTION avg_enrollment_amount (p_category VARCHAR2)
+  2    RETURN NUMBER IS
+  3    v_avg NUMBER;
+  4  BEGIN
+  5    SELECT AVG(e.amount)
+  6      INTO v_avg
+  7      FROM enrollments e
+  8      JOIN courses c ON c.courseid = e.courseid
+  9     WHERE UPPER(TRIM(c.category)) = UPPER(TRIM(p_category))
+ 10       AND e.status <> 'CANCELLED';
+ 11    RETURN NVL(v_avg, 0);
+ 12  END;
+ 13  /
+
+Function created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> -- Everything a student has actually paid, that is, the non-cancelled rows.
+SQL> CREATE OR REPLACE FUNCTION total_paid_by_student (p_student_id NUMBER)
+  2    RETURN NUMBER IS
+  3    v_total NUMBER;
+  4  BEGIN
+  5    SELECT SUM(e.amount)
+  6      INTO v_total
+  7      FROM enrollments e
+  8     WHERE e.studentid = p_student_id
+  9       AND e.status IN ('ACTIVE', 'COMPLETED');
+ 10    RETURN NVL(v_total, 0);
+ 11  END;
+ 12  /
+
+Function created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> -- Title of the course with the most non-cancelled enrollments. A tie goes to
+SQL> -- the smallest course id, and a course with no enrollments returns null.
+SQL> CREATE OR REPLACE FUNCTION most_enrolled_course
+  2    RETURN VARCHAR2 IS
+  3    v_title courses.title%TYPE;
+  4  BEGIN
+  5    SELECT c.title
+  6      INTO v_title
+  7      FROM courses c
+  8      JOIN (SELECT courseid, COUNT(*) AS cnt
+  9              FROM enrollments
+ 10             WHERE status <> 'CANCELLED'
+ 11             GROUP BY courseid) t
+ 12        ON t.courseid = c.courseid
+ 13     ORDER BY t.cnt DESC, c.courseid ASC
+ 14     FETCH FIRST 1 ROW ONLY;
+ 15    RETURN v_title;
+ 16  EXCEPTION
+ 17    WHEN NO_DATA_FOUND THEN
+ 18      RETURN NULL;
+ 19  END;
+ 20  /
+
+Function created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> COLUMN object_name FORMAT A26
+SQL> COLUMN status FORMAT A8
+SQL> 
+SQL> SELECT object_name, status
+  2    FROM user_objects
+  3   WHERE object_type = 'FUNCTION'
+  4   ORDER BY object_name;
+
+OBJECT_NAME                STATUS
+-------------------------- --------
+AVG_ENROLLMENT_AMOUNT      VALID
+MOST_ENROLLED_COURSE       VALID
+TOTAL_PAID_BY_STUDENT      VALID
+
+3 rows selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

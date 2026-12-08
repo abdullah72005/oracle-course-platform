@@ -1,0 +1,139 @@
+Step:   16_functions.log
+User:   user1
+Script: sql/demos/d_functions.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:25 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:22 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> COLUMN category FORMAT A18
+SQL> COLUMN avg_amount FORMAT 999990.00
+SQL> COLUMN student_label FORMAT A22
+SQL> 
+SQL> -- The category comparison is case-insensitive and ignores surrounding spaces.
+SQL> SELECT 'Databases' AS category,
+  2         avg_enrollment_amount('Databases') AS avg_amount
+  3    FROM dual
+  4  UNION ALL
+  5  SELECT 'Programming',
+  6         avg_enrollment_amount('Programming')
+  7    FROM dual
+  8  UNION ALL
+  9  SELECT 'Design',
+ 10         avg_enrollment_amount('Design')
+ 11    FROM dual
+ 12  UNION ALL
+ 13  SELECT ' databases ',
+ 14         avg_enrollment_amount(' databases ')
+ 15    FROM dual
+ 16  UNION ALL
+ 17  SELECT 'Unknown category',
+ 18         avg_enrollment_amount('Marketing')
+ 19    FROM dual;
+
+CATEGORY           AVG_AMOUNT
+------------------ ----------
+Databases              470.00
+Programming            400.00
+Design                 360.00
+ databases             470.00
+Unknown category         0.00
+
+5 rows selected.
+
+SQL> 
+SQL> COLUMN student_label FORMAT A22
+SQL> COLUMN total_paid FORMAT 999990.00
+SQL> 
+SQL> -- The name and the id come from the same row, so a label can never drift
+SQL> -- away from the student it reports.
+SQL> SELECT s.name AS student_label,
+  2         total_paid_by_student(s.studentid) AS total_paid
+  3    FROM students s
+  4   WHERE s.phone = '0501110001';
+
+STUDENT_LABEL          TOTAL_PAID
+---------------------- ----------
+Amina Haddad              1350.00
+
+1 row selected.
+
+SQL> 
+SQL> SELECT s.name AS student_label,
+  2         total_paid_by_student(s.studentid) AS total_paid
+  3    FROM students s
+  4   WHERE s.phone = '0501110006';
+
+STUDENT_LABEL          TOTAL_PAID
+---------------------- ----------
+Nadia Fares                380.00
+
+1 row selected.
+
+SQL> 
+SQL> SELECT s.name || ' (no rows)' AS student_label,
+  2         total_paid_by_student(s.studentid) AS total_paid
+  3    FROM students s
+  4   WHERE s.phone = '0501110008';
+
+STUDENT_LABEL          TOTAL_PAID
+---------------------- ----------
+Tariq Aziz (no rows)         0.00
+
+1 row selected.
+
+SQL> 
+SQL> COLUMN most_enrolled FORMAT A30
+SQL> 
+SQL> SELECT most_enrolled_course AS most_enrolled
+  2    FROM dual;
+
+MOST_ENROLLED
+------------------------------
+Oracle SQL Fundamentals
+
+1 row selected.
+
+SQL> 
+SQL> -- Counts behind the winner: counting every row puts Data Visualisation on
+SQL> -- top, while the function ignores the cancelled rows and returns Oracle SQL
+SQL> -- Fundamentals instead.
+SQL> COLUMN title FORMAT A28
+SQL> COLUMN all_rows FORMAT 9990
+SQL> COLUMN counted_rows FORMAT 9990
+SQL> 
+SQL> SELECT c.title,
+  2         COUNT(e.enrollid) AS all_rows,
+  3         COUNT(CASE WHEN e.status <> 'CANCELLED' THEN 1 END) AS counted_rows
+  4    FROM courses c
+  5    LEFT JOIN enrollments e ON e.courseid = c.courseid
+  6   GROUP BY c.title
+  7   ORDER BY counted_rows DESC, all_rows DESC, c.title;
+
+TITLE                        ALL_ROWS COUNTED_ROWS
+---------------------------- -------- ------------
+Oracle SQL Fundamentals             5            5
+Data Visualisation                  7            3
+Advanced PL/SQL                     2            2
+Python for Data Analysis            1            1
+UI Design Principles                1            1
+Web Development Basics              0            0
+
+6 rows selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

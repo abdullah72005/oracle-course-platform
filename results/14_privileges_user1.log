@@ -1,0 +1,67 @@
+Step:   14_privileges_user1.log
+User:   user1
+Script: sql/checks/privileges_user1.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:22 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:19 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> COLUMN privilege FORMAT A28
+SQL> COLUMN admin_option FORMAT A12
+SQL> COLUMN grantee FORMAT A15
+SQL> COLUMN table_name FORMAT A20
+SQL> COLUMN grantable FORMAT A10
+SQL> 
+SQL> -- CREATE SESSION carries ADMIN_OPTION = YES.
+SQL> SELECT privilege, admin_option
+  2    FROM user_sys_privs
+  3   ORDER BY privilege;
+
+PRIVILEGE                    ADMIN_OPTION
+---------------------------- ------------
+CREATE PROCEDURE             NO
+CREATE SEQUENCE              NO
+CREATE SESSION               YES
+CREATE TABLE                 NO
+CREATE TRIGGER               NO
+CREATE VIEW                  NO
+
+6 rows selected.
+
+SQL> 
+SQL> SELECT grantee, table_name, privilege, grantable
+  2    FROM user_tab_privs_made
+  3   ORDER BY table_name, grantee, privilege;
+
+GRANTEE         TABLE_NAME           PRIVILEGE                    GRANTABLE
+--------------- -------------------- ---------------------------- ----------
+MANAGER_USER    COURSES              SELECT                       NO
+USER2           COURSES              SELECT                       YES
+USER2           COURSES              UPDATE                       NO
+USER2           ENROLLMENTS          INSERT                       NO
+USER2           ENROLLMENTS          SELECT                       NO
+USER2           ENROLLMENTS          UPDATE                       NO
+USER2           ENROLLMENTS_LOG      SELECT                       NO
+USER2           ENROLLMENTS_SEQ      SELECT                       NO
+USER2           ENROLL_STUDENT       EXECUTE                      NO
+USER2           STUDENTS             SELECT                       NO
+PUBLIC          USER1                INHERIT PRIVILEGES           NO
+
+11 rows selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

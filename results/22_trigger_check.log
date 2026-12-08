@@ -1,0 +1,63 @@
+Step:   22_trigger_check.log
+User:   user1
+Script: sql/demos/k_trigger_check.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:29 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:27 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> COLUMN actiontype FORMAT A10
+SQL> COLUMN actiontime FORMAT A26
+SQL> 
+SQL> SELECT l.logid, l.enrollid, l.actiontype,
+  2         TO_CHAR(l.actiontime, 'YYYY-MM-DD HH24:MI:SS.FF3') AS actiontime
+  3    FROM enrollments_log l
+  4   WHERE l.enrollid = (SELECT e.enrollid
+  5                         FROM enrollments e
+  6                         JOIN courses c ON c.courseid = e.courseid
+  7                         JOIN students s ON s.studentid = e.studentid
+  8                        WHERE c.title = 'Web Development Basics'
+  9                          AND s.phone = '0501110006')
+ 10   ORDER BY l.logid;
+
+     LOGID   ENROLLID ACTIONTYPE ACTIONTIME
+---------- ---------- ---------- --------------------------
+        18         18 INSERT     2026-12-08 00:10:28.495
+        19         18 UPDATE     2026-12-08 00:10:28.510
+
+2 rows selected.
+
+SQL> 
+SQL> -- USER2 writes the enrollment but only holds SELECT here; the trigger supplied
+SQL> -- the INSERT rows above.
+SQL> COLUMN grantee FORMAT A10
+SQL> COLUMN privilege FORMAT A10
+SQL> COLUMN grantable FORMAT A10
+SQL> 
+SQL> SELECT grantee, privilege, grantable
+  2    FROM user_tab_privs_made
+  3   WHERE table_name = 'ENROLLMENTS_LOG'
+  4   ORDER BY grantee, privilege;
+
+GRANTEE    PRIVILEGE  GRANTABLE
+---------- ---------- ----------
+USER2      SELECT     NO
+
+1 row selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

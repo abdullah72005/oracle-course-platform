@@ -1,0 +1,84 @@
+Step:   03_manager_users.log
+User:   manager
+Script: sql/setup/02_manager_users.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:14 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> COLUMN granted_role FORMAT A16
+SQL> COLUMN admin_option FORMAT A12
+SQL> COLUMN default_role FORMAT A12
+SQL> 
+SQL> CREATE USER user1
+  2    IDENTIFIED BY "User1Lab2024"
+  3    DEFAULT TABLESPACE users;
+
+User created.
+
+SQL> 
+SQL> CREATE USER user2
+  2    IDENTIFIED BY "User2Lab2024"
+  3    DEFAULT TABLESPACE users;
+
+User created.
+
+SQL> 
+SQL> -- The admin option lets USER1 pass CREATE SESSION on to USER2. The remaining
+SQL> -- privileges are granted directly because PL/SQL objects need direct grants.
+SQL> GRANT CREATE SESSION TO user1 WITH ADMIN OPTION;
+
+Grant succeeded.
+
+SQL> 
+SQL> GRANT CREATE TABLE TO user1;
+
+Grant succeeded.
+
+SQL> GRANT CREATE SEQUENCE TO user1;
+
+Grant succeeded.
+
+SQL> GRANT CREATE VIEW TO user1;
+
+Grant succeeded.
+
+SQL> GRANT CREATE PROCEDURE TO user1;
+
+Grant succeeded.
+
+SQL> GRANT CREATE TRIGGER TO user1;
+
+Grant succeeded.
+
+SQL> 
+SQL> ALTER USER user1 QUOTA UNLIMITED ON users;
+
+User altered.
+
+SQL> 
+SQL> -- The manager cannot read DBA_USERS, so it confirms its own role instead.
+SQL> SELECT granted_role, admin_option, default_role
+  2    FROM user_role_privs;
+
+GRANTED_ROLE     ADMIN_OPTION DEFAULT_ROLE
+---------------- ------------ ------------
+MANAGER_ROLE     NO           YES
+
+1 row selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

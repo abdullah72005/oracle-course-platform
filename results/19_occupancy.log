@@ -1,0 +1,56 @@
+Step:   19_occupancy.log
+User:   user1
+Script: sql/demos/g_occupancy_query.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:27 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:26 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> COLUMN title FORMAT A28
+SQL> COLUMN category FORMAT A14
+SQL> COLUMN capacity FORMAT 9990
+SQL> COLUMN active_count FORMAT 9990
+SQL> COLUMN seats_left FORMAT 9990
+SQL> COLUMN fill_pct FORMAT 9990.0
+SQL> COLUMN revenue FORMAT 999990.00
+SQL> 
+SQL> SELECT c.title,
+  2         c.category,
+  3         c.capacity,
+  4         COUNT(CASE WHEN e.status = 'ACTIVE' THEN 1 END) AS active_count,
+  5         c.capacity - COUNT(CASE WHEN e.status = 'ACTIVE' THEN 1 END) AS seats_left,
+  6         ROUND(100 * COUNT(CASE WHEN e.status = 'ACTIVE' THEN 1 END) / c.capacity, 1)
+  7           AS fill_pct,
+  8         NVL(SUM(CASE WHEN e.status <> 'CANCELLED' THEN e.amount END), 0) AS revenue
+  9    FROM courses c
+ 10    LEFT JOIN enrollments e ON e.courseid = c.courseid
+ 11   GROUP BY c.title, c.category, c.capacity
+ 12   ORDER BY fill_pct DESC, c.title;
+
+TITLE                        CATEGORY       CAPACITY ACTIVE_COUNT SEATS_LEFT FILL_PCT    REVENUE
+---------------------------- -------------- -------- ------------ ---------- -------- ----------
+Data Visualisation           Design                2            2          0    100.0    1140.00
+Oracle SQL Fundamentals      Databases            20            4         16     20.0    2250.00
+Advanced PL/SQL              Databases            15            2         13     13.3    1560.00
+UI Design Principles         Design               10            1          9     10.0     300.00
+Python for Data Analysis     Programming          12            1         11      8.3     400.00
+Web Development Basics       Programming          18            0         18      0.0       0.00
+
+6 rows selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

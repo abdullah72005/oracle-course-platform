@@ -1,0 +1,252 @@
+Step:   29_assertions.log
+User:   dba
+Script: tests/assert_setup.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:59 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> DECLARE
+  2    v_n      NUMBER;
+  3    v_max    NUMBER;
+  4    v_second NUMBER;
+  5    v_winners NUMBER;
+  6    v_all_lead    NUMBER;
+  7    v_active_lead NUMBER;
+  8  
+  9    PROCEDURE pass_if(p_ok BOOLEAN, p_label VARCHAR2) IS
+ 10    BEGIN
+ 11      IF p_ok THEN
+ 12        DBMS_OUTPUT.PUT_LINE('PASS ' || p_label);
+ 13      ELSE
+ 14        RAISE_APPLICATION_ERROR(-20900, 'FAIL ' || p_label);
+ 15      END IF;
+ 16    END;
+ 17  BEGIN
+ 18    SELECT COUNT(*) INTO v_n
+ 19      FROM dba_users
+ 20     WHERE username IN ('MANAGER_USER', 'USER1', 'USER2');
+ 21    pass_if(v_n = 3, 'manager_user, user1 and user2 exist');
+ 22  
+ 23    SELECT COUNT(*) INTO v_n FROM dba_roles WHERE role = 'MANAGER_ROLE';
+ 24    pass_if(v_n = 1, 'manager_role exists');
+ 25  
+ 26    SELECT COUNT(*) INTO v_n
+ 27      FROM dba_role_privs
+ 28     WHERE grantee = 'MANAGER_USER' AND granted_role = 'MANAGER_ROLE';
+ 29    pass_if(v_n = 1, 'manager_user holds manager_role');
+ 30  
+ 31    SELECT COUNT(*) INTO v_n
+ 32      FROM dba_sys_privs
+ 33     WHERE grantee = 'MANAGER_ROLE'
+ 34       AND privilege IN ('CREATE SESSION', 'CREATE USER', 'ALTER USER', 'GRANT ANY PRIVILEGE');
+ 35    pass_if(v_n = 4, 'manager_role has the four system privileges');
+ 36  
+ 37    SELECT COUNT(*) INTO v_n
+ 38      FROM dba_tab_privs
+ 39     WHERE grantee = 'MANAGER_ROLE' AND owner = 'SYS'
+ 40       AND table_name = 'V_$SESSION' AND privilege = 'SELECT';
+ 41    pass_if(v_n = 1, 'manager_role can read v$session');
+ 42  
+ 43    SELECT COUNT(*) INTO v_n
+ 44      FROM dba_sys_privs
+ 45     WHERE grantee = 'USER1' AND privilege = 'CREATE SESSION' AND admin_option = 'YES';
+ 46    pass_if(v_n = 1, 'user1 holds create session with admin option');
+ 47  
+ 48    SELECT COUNT(*) INTO v_n
+ 49      FROM dba_sys_privs
+ 50     WHERE grantee = 'USER2' AND privilege = 'CREATE SESSION';
+ 51    pass_if(v_n = 1, 'user2 can create a session');
+ 52  
+ 53    SELECT COUNT(*) INTO v_n
+ 54      FROM dba_tab_privs
+ 55     WHERE owner = 'USER1' AND table_name = 'COURSES'
+ 56       AND grantee = 'USER2' AND privilege = 'SELECT' AND grantable = 'YES';
+ 57    pass_if(v_n = 1, 'user2 holds select on courses with grant option');
+ 58  
+ 59    SELECT COUNT(*) INTO v_n
+ 60      FROM dba_tab_privs
+ 61     WHERE owner = 'USER1' AND table_name = 'COURSES'
+ 62       AND grantee = 'MANAGER_USER' AND grantor = 'USER2' AND privilege = 'SELECT';
+ 63    pass_if(v_n = 1, 'user2 passed the courses grant on to manager_user');
+ 64  
+ 65    SELECT COUNT(*) INTO v_n
+ 66      FROM dba_tab_privs
+ 67     WHERE owner = 'USER1' AND table_name = 'ENROLLMENTS'
+ 68       AND grantee = 'USER2' AND privilege = 'INSERT';
+ 69    pass_if(v_n = 1, 'user2 can insert enrollments');
+ 70  
+ 71    SELECT COUNT(*) INTO v_n
+ 72      FROM dba_tab_privs
+ 73     WHERE owner = 'USER1' AND table_name = 'ENROLLMENTS'
+ 74       AND grantee = 'USER2' AND privilege = 'UPDATE';
+ 75    pass_if(v_n = 1, 'user2 can update enrollments');
+ 76  
+ 77    SELECT COUNT(*) INTO v_n
+ 78      FROM dba_tab_privs
+ 79     WHERE owner = 'USER1' AND table_name = 'COURSES'
+ 80       AND grantee = 'USER2' AND privilege = 'UPDATE';
+ 81    pass_if(v_n = 1, 'user2 can update courses');
+ 82  
+ 83    SELECT COUNT(*) INTO v_n
+ 84      FROM dba_tab_privs
+ 85     WHERE owner = 'USER1' AND table_name = 'ENROLLMENTS_LOG'
+ 86       AND grantee = 'USER2' AND privilege = 'SELECT';
+ 87    pass_if(v_n = 1, 'user2 can read the enrollment log');
+ 88  
+ 89    SELECT COUNT(*) INTO v_n
+ 90      FROM dba_tab_privs
+ 91     WHERE owner = 'USER1' AND table_name = 'ENROLLMENTS_SEQ'
+ 92       AND grantee = 'USER2' AND privilege = 'SELECT';
+ 93    pass_if(v_n = 1, 'user2 can read the enrollment sequence');
+ 94  
+ 95    SELECT COUNT(*) INTO v_n
+ 96      FROM dba_objects
+ 97     WHERE owner IN ('MANAGER_USER', 'USER2')
+ 98       AND object_type IN ('TABLE', 'SEQUENCE', 'VIEW', 'PROCEDURE', 'FUNCTION', 'TRIGGER');
+ 99    pass_if(v_n = 0, 'the manager and user2 own no schema objects');
+100  
+101    SELECT COUNT(*) INTO v_n FROM user1.courses;
+102    pass_if(v_n >= 6, 'at least six courses');
+103  
+104    SELECT COUNT(*) INTO v_n FROM user1.students;
+105    pass_if(v_n >= 5, 'at least five students');
+106  
+107    SELECT COUNT(DISTINCT category) INTO v_n FROM user1.courses;
+108    pass_if(v_n >= 3, 'at least three course categories');
+109  
+110    SELECT COUNT(*) INTO v_n FROM user1.enrollments;
+111    pass_if(v_n >= 5, 'at least five enrollments');
+112  
+113    SELECT COUNT(DISTINCT status) INTO v_n FROM user1.enrollments;
+114    pass_if(v_n = 3, 'active, completed and cancelled rows all exist');
+115  
+116    SELECT COUNT(*) INTO v_n
+117      FROM user1.enrollments e
+118      JOIN user1.courses c ON c.courseid = e.courseid
+119     WHERE c.title = 'Data Visualisation' AND e.status = 'ACTIVE';
+120    pass_if(v_n = 2, 'the full course has exactly two active enrollments');
+121  
+122    SELECT capacity INTO v_n
+123      FROM user1.courses
+124     WHERE title = 'Data Visualisation';
+125    pass_if(v_n = 2, 'the full course has a capacity of two');
+126  
+127    SELECT COUNT(*) INTO v_n
+128      FROM user1.enrollments e
+129      JOIN user1.courses c ON c.courseid = e.courseid
+130     WHERE c.title = 'Data Visualisation' AND e.status = 'COMPLETED';
+131    pass_if(v_n >= 1, 'the full course also has a completed enrollment');
+132  
+133    SELECT MAX(cnt) INTO v_max
+134      FROM (SELECT COUNT(e.enrollid) AS cnt
+135              FROM user1.courses c
+136              LEFT JOIN user1.enrollments e
+137                ON e.courseid = c.courseid AND e.status <> 'CANCELLED'
+138             GROUP BY c.courseid);
+139  
+140    SELECT MAX(cnt) INTO v_second
+141      FROM (SELECT COUNT(e.enrollid) AS cnt
+142              FROM user1.courses c
+143              LEFT JOIN user1.enrollments e
+144                ON e.courseid = c.courseid AND e.status <> 'CANCELLED'
+145             GROUP BY c.courseid
+146            HAVING COUNT(e.enrollid) < v_max);
+147  
+148    pass_if(v_max - NVL(v_second, 0) >= 2, 'the leading course wins by at least two');
+149  
+150    SELECT COUNT(*) INTO v_winners
+151      FROM (SELECT COUNT(e.enrollid) AS cnt
+152              FROM user1.courses c
+153              LEFT JOIN user1.enrollments e
+154                ON e.courseid = c.courseid AND e.status <> 'CANCELLED'
+155             GROUP BY c.courseid
+156            HAVING COUNT(e.enrollid) = v_max);
+157    pass_if(v_winners = 1, 'only one course leads on non-cancelled enrollments');
+158  
+159    -- The seed rows have to make the cancelled-ignored rule visible: counting
+160    -- every row must name a different course than ignoring cancelled ones.
+161    SELECT courseid INTO v_all_lead
+162      FROM (SELECT c.courseid, COUNT(e.enrollid) AS cnt
+163              FROM user1.courses c
+164              LEFT JOIN user1.enrollments e ON e.courseid = c.courseid
+165             GROUP BY c.courseid
+166             ORDER BY COUNT(e.enrollid) DESC, c.courseid)
+167     WHERE ROWNUM = 1;
+168  
+169    SELECT courseid INTO v_active_lead
+170      FROM (SELECT c.courseid, COUNT(e.enrollid) AS cnt
+171              FROM user1.courses c
+172              LEFT JOIN user1.enrollments e
+173                ON e.courseid = c.courseid AND e.status <> 'CANCELLED'
+174             GROUP BY c.courseid
+175             ORDER BY COUNT(e.enrollid) DESC, c.courseid)
+176     WHERE ROWNUM = 1;
+177  
+178    pass_if(v_all_lead <> v_active_lead, 'cancelled rows change the leading course');
+179  
+180    SELECT COUNT(*) INTO v_n
+181      FROM dba_users
+182     WHERE username = 'USER2' AND account_status = 'OPEN';
+183    pass_if(v_n = 1, 'user2 is open after part (c)');
+184  
+185    SELECT COUNT(*) INTO v_n
+186      FROM dba_ts_quotas
+187     WHERE username = 'USER2' AND tablespace_name = 'USERS' AND max_bytes = 10485760;
+188    pass_if(v_n = 1, 'user2 has a 10M quota on users');
+189  
+190    -- The blocking and deadlock demos start background sessions. Both must be
+191    -- gone by the time the run finishes.
+192    SELECT COUNT(*) INTO v_n
+193      FROM v$session
+194     WHERE username IN ('USER1', 'USER2');
+195    pass_if(v_n = 0, 'the demos left no user1 or user2 session behind');
+196  END;
+197  /
+PASS manager_user, user1 and user2 exist
+PASS manager_role exists
+PASS manager_user holds manager_role
+PASS manager_role has the four system privileges
+PASS manager_role can read v$session
+PASS user1 holds create session with admin option
+PASS user2 can create a session
+PASS user2 holds select on courses with grant option
+PASS user2 passed the courses grant on to manager_user
+PASS user2 can insert enrollments
+PASS user2 can update enrollments
+PASS user2 can update courses
+PASS user2 can read the enrollment log
+PASS user2 can read the enrollment sequence
+PASS the manager and user2 own no schema objects
+PASS at least six courses
+PASS at least five students
+PASS at least three course categories
+PASS at least five enrollments
+PASS active, completed and cancelled rows all exist
+PASS the full course has exactly two active enrollments
+PASS the full course has a capacity of two
+PASS the full course also has a completed enrollment
+PASS the leading course wins by at least two
+PASS only one course leads on non-cancelled enrollments
+PASS cancelled rows change the leading course
+PASS user2 is open after part (c)
+PASS user2 has a 10M quota on users
+PASS the demos left no user1 or user2 session behind
+
+PL/SQL procedure successfully completed.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

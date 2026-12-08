@@ -1,0 +1,152 @@
+Step:   17_procedure.log
+User:   user2
+Script: sql/demos/e_procedure.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:25 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:23 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> COLUMN student FORMAT A16
+SQL> COLUMN course FORMAT A28
+SQL> COLUMN status FORMAT A10
+SQL> COLUMN amount FORMAT 99990.00
+SQL> COLUMN price FORMAT 99990.00
+SQL> 
+SQL> -- Case 1: a student with no enrollment takes a seat in a course with room.
+SQL> DECLARE
+  2    v_course  NUMBER;
+  3    v_student NUMBER;
+  4  BEGIN
+  5    DBMS_OUTPUT.PUT_LINE('Case 1 (successful enrolment):');
+  6    SELECT courseid INTO v_course
+  7      FROM user1.courses WHERE title = 'Advanced PL/SQL';
+  8    SELECT studentid INTO v_student
+  9      FROM user1.students WHERE phone = '0501110007';
+ 10    user1.enroll_student(v_course, v_student);
+ 11    COMMIT;
+ 12  END;
+ 13  /
+Case 1 (successful enrolment):
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> SELECT s.name AS student, c.title AS course, e.status,
+  2         e.amount, c.price, e.enrolldate
+  3    FROM user1.enrollments e
+  4    JOIN user1.students s ON s.studentid = e.studentid
+  5    JOIN user1.courses c ON c.courseid = e.courseid
+  6   WHERE s.phone = '0501110007';
+
+STUDENT          COURSE                       STATUS        AMOUNT     PRICE ENROLLDATE
+---------------- ---------------------------- ---------- --------- --------- ------------------
+Hana Saleh       Advanced PL/SQL              ACTIVE        520.00    520.00 08-DEC-26
+
+1 row selected.
+
+SQL> 
+SQL> -- Case 2: Data Visualisation holds two ACTIVE rows for a capacity of two.
+SQL> DECLARE
+  2    v_course  NUMBER;
+  3    v_student NUMBER;
+  4  BEGIN
+  5    DBMS_OUTPUT.PUT_LINE('Case 2 (course full):');
+  6    SELECT courseid INTO v_course
+  7      FROM user1.courses WHERE title = 'Data Visualisation';
+  8    SELECT studentid INTO v_student
+  9      FROM user1.students WHERE phone = '0501110008';
+ 10    user1.enroll_student(v_course, v_student);
+ 11    DBMS_OUTPUT.PUT_LINE('Case 2 unexpectedly succeeded');
+ 12  EXCEPTION
+ 13    WHEN OTHERS THEN
+ 14      ROLLBACK;
+ 15      DBMS_OUTPUT.PUT_LINE('Expected failure: ' || SQLERRM);
+ 16  END;
+ 17  /
+Case 2 (course full):
+Expected failure: ORA-20001: Course 6 is full: capacity 2
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Case 3: the same student and course as case 1, so the active row blocks it.
+SQL> DECLARE
+  2    v_course  NUMBER;
+  3    v_student NUMBER;
+  4  BEGIN
+  5    DBMS_OUTPUT.PUT_LINE('Case 3 (duplicate active enrolment):');
+  6    SELECT courseid INTO v_course
+  7      FROM user1.courses WHERE title = 'Advanced PL/SQL';
+  8    SELECT studentid INTO v_student
+  9      FROM user1.students WHERE phone = '0501110007';
+ 10    user1.enroll_student(v_course, v_student);
+ 11    DBMS_OUTPUT.PUT_LINE('Case 3 unexpectedly succeeded');
+ 12  EXCEPTION
+ 13    WHEN OTHERS THEN
+ 14      ROLLBACK;
+ 15      DBMS_OUTPUT.PUT_LINE('Expected failure: ' || SQLERRM);
+ 16  END;
+ 17  /
+Case 3 (duplicate active enrolment):
+Expected failure: ORA-20002: Student 7 is already active in course 2
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Case 4: no course with that id.
+SQL> DECLARE
+  2    v_student NUMBER;
+  3  BEGIN
+  4    DBMS_OUTPUT.PUT_LINE('Case 4 (missing course):');
+  5    SELECT studentid INTO v_student
+  6      FROM user1.students WHERE phone = '0501110007';
+  7    user1.enroll_student(999, v_student);
+  8    DBMS_OUTPUT.PUT_LINE('Case 4 unexpectedly succeeded');
+  9  EXCEPTION
+ 10    WHEN OTHERS THEN
+ 11      ROLLBACK;
+ 12      DBMS_OUTPUT.PUT_LINE('Expected failure: ' || SQLERRM);
+ 13  END;
+ 14  /
+Case 4 (missing course):
+Expected failure: ORA-20003: Course 999 does not exist
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> -- Case 5: no student with that id.
+SQL> DECLARE
+  2    v_course NUMBER;
+  3  BEGIN
+  4    DBMS_OUTPUT.PUT_LINE('Case 5 (missing student):');
+  5    SELECT courseid INTO v_course
+  6      FROM user1.courses WHERE title = 'Python for Data Analysis';
+  7    user1.enroll_student(v_course, 999);
+  8    DBMS_OUTPUT.PUT_LINE('Case 5 unexpectedly succeeded');
+  9  EXCEPTION
+ 10    WHEN OTHERS THEN
+ 11      ROLLBACK;
+ 12      DBMS_OUTPUT.PUT_LINE('Expected failure: ' || SQLERRM);
+ 13  END;
+ 14  /
+Case 5 (missing student):
+Expected failure: ORA-20004: Student 999 does not exist
+
+PL/SQL procedure successfully completed.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

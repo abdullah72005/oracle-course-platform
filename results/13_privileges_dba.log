@@ -1,0 +1,134 @@
+Step:   13_privileges_dba.log
+User:   dba
+Script: sql/checks/privileges_dba.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:22 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> COLUMN grantee FORMAT A15
+SQL> COLUMN privilege FORMAT A28
+SQL> COLUMN admin_option FORMAT A12
+SQL> COLUMN granted_role FORMAT A16
+SQL> COLUMN default_role FORMAT A12
+SQL> COLUMN owner FORMAT A8
+SQL> COLUMN table_name FORMAT A20
+SQL> COLUMN grantor FORMAT A12
+SQL> COLUMN grantable FORMAT A10
+SQL> COLUMN username FORMAT A15
+SQL> COLUMN account_status FORMAT A20
+SQL> COLUMN default_tablespace FORMAT A18
+SQL> COLUMN tablespace_name FORMAT A16
+SQL> COLUMN max_bytes FORMAT 999999999999
+SQL> 
+SQL> -- System privileges, including the admin option held by USER1.
+SQL> SELECT grantee, privilege, admin_option
+  2    FROM dba_sys_privs
+  3   WHERE grantee IN ('MANAGER_ROLE', 'MANAGER_USER', 'USER1', 'USER2')
+  4   ORDER BY grantee, privilege;
+
+GRANTEE         PRIVILEGE                    ADMIN_OPTION
+--------------- ---------------------------- ------------
+MANAGER_ROLE    ALTER USER                   NO
+MANAGER_ROLE    CREATE SESSION               NO
+MANAGER_ROLE    CREATE USER                  NO
+MANAGER_ROLE    GRANT ANY PRIVILEGE          NO
+USER1           CREATE PROCEDURE             NO
+USER1           CREATE SEQUENCE              NO
+USER1           CREATE SESSION               YES
+USER1           CREATE TABLE                 NO
+USER1           CREATE TRIGGER               NO
+USER1           CREATE VIEW                  NO
+USER2           CREATE SESSION               NO
+
+11 rows selected.
+
+SQL> 
+SQL> SELECT grantee, granted_role, admin_option, default_role
+  2    FROM dba_role_privs
+  3   WHERE grantee IN ('MANAGER_ROLE', 'MANAGER_USER', 'USER1', 'USER2')
+  4   ORDER BY grantee, granted_role;
+
+GRANTEE         GRANTED_ROLE     ADMIN_OPTION DEFAULT_ROLE
+--------------- ---------------- ------------ ------------
+MANAGER_USER    MANAGER_ROLE     NO           YES
+
+1 row selected.
+
+SQL> 
+SQL> -- Object privileges, including the grant option on courses.
+SQL> SELECT grantee, owner, table_name, grantor, privilege, grantable
+  2    FROM dba_tab_privs
+  3   WHERE owner = 'USER1'
+  4   ORDER BY table_name, grantee, privilege;
+
+GRANTEE         OWNER    TABLE_NAME           GRANTOR      PRIVILEGE                    GRANTABLE
+--------------- -------- -------------------- ------------ ---------------------------- ----------
+MANAGER_USER    USER1    COURSES              USER2        SELECT                       NO
+USER2           USER1    COURSES              USER1        SELECT                       YES
+USER2           USER1    COURSES              USER1        UPDATE                       NO
+USER2           USER1    ENROLLMENTS          USER1        INSERT                       NO
+USER2           USER1    ENROLLMENTS          USER1        SELECT                       NO
+USER2           USER1    ENROLLMENTS          USER1        UPDATE                       NO
+USER2           USER1    ENROLLMENTS_LOG      USER1        SELECT                       NO
+USER2           USER1    ENROLLMENTS_SEQ      USER1        SELECT                       NO
+USER2           USER1    ENROLL_STUDENT       USER1        EXECUTE                      NO
+USER2           USER1    STUDENTS             USER1        SELECT                       NO
+
+10 rows selected.
+
+SQL> 
+SQL> -- The manager's access to V$SESSION is granted as an object privilege on
+SQL> -- SYS.V_$SESSION, so it appears here rather than in DBA_SYS_PRIVS.
+SQL> SELECT grantee, owner, table_name, grantor, privilege, grantable
+  2    FROM dba_tab_privs
+  3   WHERE grantee = 'MANAGER_ROLE' AND table_name = 'V_$SESSION';
+
+GRANTEE         OWNER    TABLE_NAME           GRANTOR      PRIVILEGE                    GRANTABLE
+--------------- -------- -------------------- ------------ ---------------------------- ----------
+MANAGER_ROLE    SYS      V_$SESSION           SYS          SELECT                       NO
+
+1 row selected.
+
+SQL> 
+SQL> SELECT username, account_status, default_tablespace
+  2    FROM dba_users
+  3   WHERE username IN ('MANAGER_USER', 'USER1', 'USER2')
+  4   ORDER BY username;
+
+USERNAME        ACCOUNT_STATUS       DEFAULT_TABLESPACE
+--------------- -------------------- ------------------
+MANAGER_USER    OPEN                 USERS
+USER1           OPEN                 USERS
+USER2           OPEN                 USERS
+
+3 rows selected.
+
+SQL> 
+SQL> SELECT username, tablespace_name, max_bytes
+  2    FROM dba_ts_quotas
+  3   WHERE username IN ('MANAGER_USER', 'USER1', 'USER2')
+  4   ORDER BY username, tablespace_name;
+
+USERNAME        TABLESPACE_NAME      MAX_BYTES
+--------------- ---------------- -------------
+USER1           USERS                       -1
+USER2           USERS                 10485760
+
+2 rows selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

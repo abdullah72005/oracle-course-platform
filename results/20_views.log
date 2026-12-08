@@ -1,0 +1,68 @@
+Step:   20_views.log
+User:   user1
+Script: sql/demos/h_views.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:27 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:27 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> COLUMN student_name FORMAT A16
+SQL> COLUMN course_title FORMAT A28
+SQL> COLUMN category FORMAT A14
+SQL> COLUMN status FORMAT A10
+SQL> 
+SQL> SELECT * FROM v_enrollments_details ORDER BY enrollid;
+
+  ENROLLID  STUDENTID STUDENT_NAME       COURSEID COURSE_TITLE                 CATEGORY       ENROLLDATE             AMOUNT STATUS
+---------- ---------- ---------------- ---------- ---------------------------- -------------- ------------------ ---------- ----------
+         1          1 Amina Haddad              1 Oracle SQL Fundamentals      Databases      09-SEP-26                 450 COMPLETED
+         2          2 Omar Nasser               1 Oracle SQL Fundamentals      Databases      29-OCT-26                 450 ACTIVE
+         3          3 Layla Mansour             1 Oracle SQL Fundamentals      Databases      03-NOV-26                 450 ACTIVE
+         4          4 Yousef Karim              1 Oracle SQL Fundamentals      Databases      18-NOV-26                 450 ACTIVE
+         5          5 Sara Idris                1 Oracle SQL Fundamentals      Databases      28-NOV-26                 450 ACTIVE
+         6          1 Amina Haddad              2 Advanced PL/SQL              Databases      08-NOV-26                 520 ACTIVE
+         7          2 Omar Nasser               2 Advanced PL/SQL              Databases      10-AUG-26                 520 COMPLETED
+         8          4 Yousef Karim              3 Python for Data Analysis     Programming    23-NOV-26                 400 ACTIVE
+         9          5 Sara Idris                5 UI Design Principles         Design         30-NOV-26                 300 ACTIVE
+        10          3 Layla Mansour             6 Data Visualisation           Design         13-NOV-26                 380 ACTIVE
+        11          1 Amina Haddad              6 Data Visualisation           Design         16-NOV-26                 380 ACTIVE
+        12          6 Nadia Fares               6 Data Visualisation           Design         09-OCT-26                 380 COMPLETED
+        13          6 Nadia Fares               6 Data Visualisation           Design         24-SEP-26                 380 CANCELLED
+        14          2 Omar Nasser               6 Data Visualisation           Design         19-OCT-26                 380 CANCELLED
+        15          4 Yousef Karim              6 Data Visualisation           Design         24-OCT-26                 380 CANCELLED
+        16          5 Sara Idris                6 Data Visualisation           Design         29-OCT-26                 380 CANCELLED
+        17          7 Hana Saleh                2 Advanced PL/SQL              Databases      08-DEC-26                 520 ACTIVE
+
+17 rows selected.
+
+SQL> 
+SQL> COLUMN enrollment_count FORMAT 9990
+SQL> COLUMN cancelled_count FORMAT 9990
+SQL> COLUMN total_amount FORMAT 999990.00
+SQL> 
+SQL> SELECT * FROM v_enrollments_summary ORDER BY category;
+
+CATEGORY       ENROLLMENT_COUNT CANCELLED_COUNT TOTAL_AMOUNT
+-------------- ---------------- --------------- ------------
+Databases                     8               0      3810.00
+Design                        4               4      1440.00
+Programming                   1               0       400.00
+
+3 rows selected.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

@@ -1,0 +1,92 @@
+Step:   18_report.log
+User:   user1
+Script: sql/demos/f_report.sql
+
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Tue Dec 8 00:10:26 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Tue Dec 08 2026 00:10:25 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+SQL> SET FEEDBACK ON
+SQL> SET LINESIZE 200
+SQL> SET PAGESIZE 200
+SQL> SET TAB OFF
+SQL> WHENEVER SQLERROR EXIT FAILURE
+SQL> 
+SQL> DECLARE
+  2    v_count  NUMBER := 0;
+  3    v_label  VARCHAR2(20);
+  4  BEGIN
+  5    DBMS_OUTPUT.PUT_LINE(
+  6      RPAD('Student', 16) || ' ' ||
+  7      RPAD('Course', 28) || ' ' ||
+  8      RPAD('Category', 14) || ' ' ||
+  9      RPAD('Enrolled', 16) || ' ' ||
+ 10      LPAD('Amount', 9) || ' ' ||
+ 11      RPAD('Status', 10) || ' Label');
+ 12  
+ 13    FOR r IN (SELECT s.name AS student_name,
+ 14                     c.title AS course_title,
+ 15                     c.category,
+ 16                     e.enrolldate,
+ 17                     e.amount,
+ 18                     e.status
+ 19                FROM enrollments e
+ 20                JOIN students s ON s.studentid = e.studentid
+ 21                JOIN courses c ON c.courseid = e.courseid
+ 22               ORDER BY e.enrollid) LOOP
+ 23      IF r.status = 'ACTIVE' THEN
+ 24        v_label := 'In progress';
+ 25      ELSIF r.status = 'COMPLETED' THEN
+ 26        v_label := 'Completed';
+ 27      ELSIF r.status = 'CANCELLED' THEN
+ 28        v_label := 'Cancelled';
+ 29      ELSE
+ 30        v_label := 'Unknown status';
+ 31      END IF;
+ 32  
+ 33      DBMS_OUTPUT.PUT_LINE(
+ 34        RPAD(r.student_name, 16) || ' ' ||
+ 35        RPAD(r.course_title, 28) || ' ' ||
+ 36        RPAD(r.category, 14) || ' ' ||
+ 37        TO_CHAR(r.enrolldate, 'YYYY-MM-DD HH24:MI') || ' ' ||
+ 38        LPAD(TO_CHAR(r.amount, 'FM999990.00'), 9) || ' ' ||
+ 39        RPAD(r.status, 10) || ' ' || v_label);
+ 40  
+ 41      v_count := v_count + 1;
+ 42    END LOOP;
+ 43  
+ 44    DBMS_OUTPUT.PUT_LINE('Enrollments printed: ' || v_count);
+ 45  END;
+ 46  /
+Student          Course                       Category       Enrolled            Amount Status     Label
+Amina Haddad     Oracle SQL Fundamentals      Databases      2026-09-09 00:10    450.00 COMPLETED  Completed
+Omar Nasser      Oracle SQL Fundamentals      Databases      2026-10-29 00:10    450.00 ACTIVE     In progress
+Layla Mansour    Oracle SQL Fundamentals      Databases      2026-11-03 00:10    450.00 ACTIVE     In progress
+Yousef Karim     Oracle SQL Fundamentals      Databases      2026-11-18 00:10    450.00 ACTIVE     In progress
+Sara Idris       Oracle SQL Fundamentals      Databases      2026-11-28 00:10    450.00 ACTIVE     In progress
+Amina Haddad     Advanced PL/SQL              Databases      2026-11-08 00:10    520.00 ACTIVE     In progress
+Omar Nasser      Advanced PL/SQL              Databases      2026-08-10 00:10    520.00 COMPLETED  Completed
+Yousef Karim     Python for Data Analysis     Programming    2026-11-23 00:10    400.00 ACTIVE     In progress
+Sara Idris       UI Design Principles         Design         2026-11-30 00:10    300.00 ACTIVE     In progress
+Layla Mansour    Data Visualisation           Design         2026-11-13 00:10    380.00 ACTIVE     In progress
+Amina Haddad     Data Visualisation           Design         2026-11-16 00:10    380.00 ACTIVE     In progress
+Nadia Fares      Data Visualisation           Design         2026-10-09 00:10    380.00 COMPLETED  Completed
+Nadia Fares      Data Visualisation           Design         2026-09-24 00:10    380.00 CANCELLED  Cancelled
+Omar Nasser      Data Visualisation           Design         2026-10-19 00:10    380.00 CANCELLED  Cancelled
+Yousef Karim     Data Visualisation           Design         2026-10-24 00:10    380.00 CANCELLED  Cancelled
+Sara Idris       Data Visualisation           Design         2026-10-29 00:10    380.00 CANCELLED  Cancelled
+Hana Saleh       Advanced PL/SQL              Databases      2026-12-08 00:10    520.00 ACTIVE     In progress
+Enrollments printed: 17
+
+PL/SQL procedure successfully completed.
+
+SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
